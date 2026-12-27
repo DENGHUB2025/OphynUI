@@ -15,6 +15,135 @@ local function import(path)
 	return value
 end
 
+__modules["components/main/settings_tab"] = function()
+-- Built-in Settings tab template for MainUI (Anti AFK, White/Black Screen, UI Controls)
+return function(window, ctx, sopts)
+	sopts = type(sopts) == "table" and sopts or {}
+	local RunService = game:GetService("RunService")
+	local VirtualUser = game:GetService("VirtualUser")
+	local LocalPlayer = game:GetService("Players").LocalPlayer
+
+	local tab = window:Tab({
+		Title = sopts.Title or "Settings",
+		Icon = sopts.Icon,
+	})
+
+	tab:Section("UI Controls")
+	tab:Toggle({
+		Title = "Floating Toggle Button",
+		Flag = "__floatingToggle",
+		Default = window:GetFloatingToggle(),
+		Callback = function(v)
+			window:SetFloatingToggle(v)
+		end,
+	})
+	tab:Keybind({
+		Title = "Hide / Show UI",
+		Flag = "__toggleKey",
+		Default = ctx.toggleKey,
+		IsToggleKey = true,
+	})
+	tab:Button({
+		Title = "Unload UI",
+		Callback = function()
+			window:Unload()
+		end,
+	})
+
+	tab:Section("Performance & AFK")
+	local afkEnabled = false
+	local function sendAntiAfk()
+		pcall(function()
+			local cam = workspace.CurrentCamera
+			local cf = (cam and cam.CFrame) or CFrame.new()
+			VirtualUser:CaptureController()
+			VirtualUser:Button2Down(Vector2.new(0, 0), cf)
+			task.wait(0.05)
+			VirtualUser:Button2Up(Vector2.new(0, 0), cf)
+		end)
+	end
+	if LocalPlayer then
+		ctx.track(LocalPlayer.Idled:Connect(function()
+			if afkEnabled and not window.Unloaded then
+				sendAntiAfk()
+			end
+		end))
+	end
+	tab:Toggle({
+		Title = "Anti AFK",
+		Flag = "__antiAfk",
+		Default = ctx.cfg:Get("__antiAfk", false),
+		Callback = function(v)
+			afkEnabled = v == true
+			ctx.cfg:Set("__antiAfk", afkEnabled)
+		end,
+	})
+
+	local blackGui
+	local function setBlackScreen(on)
+		if on then
+			if not blackGui then
+				blackGui = ctx.make("ScreenGui", {
+					Name = "OphynBlackScreen",
+					IgnoreGuiInset = true,
+					ResetOnSpawn = false,
+					DisplayOrder = -100,
+				}, LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") or ctx.CoreGui)
+				ctx.make("Frame", {
+					Size = UDim2.new(1, 0, 1, 0),
+					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+					BorderSizePixel = 0,
+				}, blackGui)
+			end
+			blackGui.Enabled = true
+			pcall(function() RunService:Set3dRenderingEnabled(false) end)
+		else
+			if blackGui then blackGui.Enabled = false end
+			pcall(function() RunService:Set3dRenderingEnabled(true) end)
+		end
+	end
+
+	local whiteOn, blackOn = false, false
+	tab:Toggle({
+		Title = "White Screen (3D Off)",
+		Flag = "__whiteScreen",
+		Default = false,
+		Callback = function(v)
+			whiteOn = v == true
+			if whiteOn then
+				if blackGui then blackGui.Enabled = false end
+				pcall(function() RunService:Set3dRenderingEnabled(false) end)
+			elseif not blackOn then
+				pcall(function() RunService:Set3dRenderingEnabled(true) end)
+			end
+		end,
+	})
+	tab:Toggle({
+		Title = "Black Screen (3D Off)",
+		Flag = "__blackScreen",
+		Default = false,
+		Callback = function(v)
+			blackOn = v == true
+			setBlackScreen(blackOn)
+			if not blackOn and whiteOn then
+				pcall(function() RunService:Set3dRenderingEnabled(false) end)
+			end
+		end,
+	})
+
+	window:OnUnload(function()
+		afkEnabled = false
+		if blackGui then
+			pcall(function() blackGui:Destroy() end)
+			blackGui = nil
+		end
+		pcall(function() RunService:Set3dRenderingEnabled(true) end)
+	end)
+
+	return tab
+end
+end
+
 __modules["components/window/dialog"] = function()
 -- was been removed from ui and not working anymore, dont try to add back pls
 
@@ -178,56 +307,9 @@ local Images = import("images/images")
 
 local MainUI = {}
 
-local PRESETS = {
-	{
-		name = "Plant-Dark",
-		bg = Color3.fromRGB(10, 12, 10),
-		card = Color3.fromRGB(18, 22, 18),
-		btn = Color3.fromRGB(24, 30, 25),
-		btnHover = Color3.fromRGB(32, 42, 34),
-		stroke = Color3.fromRGB(32, 42, 34),
-		text = Color3.fromRGB(240, 245, 241),
-		muted = Color3.fromRGB(140, 156, 144),
-		accent = Color3.fromRGB(34, 197, 94),
-		glow = Color3.fromRGB(22, 163, 74),
-	},
-	{
-		name = "Ocean-Dark",
-		bg = Color3.fromRGB(10, 13, 18),
-		card = Color3.fromRGB(17, 22, 30),
-		btn = Color3.fromRGB(24, 32, 44),
-		btnHover = Color3.fromRGB(32, 44, 60),
-		stroke = Color3.fromRGB(34, 46, 62),
-		text = Color3.fromRGB(240, 245, 252),
-		muted = Color3.fromRGB(140, 158, 178),
-		accent = Color3.fromRGB(14, 165, 233),
-		glow = Color3.fromRGB(2, 132, 199),
-	},
-	{
-		name = "Rose-Dark",
-		bg = Color3.fromRGB(16, 11, 14),
-		card = Color3.fromRGB(26, 18, 22),
-		btn = Color3.fromRGB(36, 24, 30),
-		btnHover = Color3.fromRGB(48, 32, 40),
-		stroke = Color3.fromRGB(50, 32, 42),
-		text = Color3.fromRGB(250, 240, 245),
-		muted = Color3.fromRGB(175, 145, 160),
-		accent = Color3.fromRGB(244, 63, 94),
-		glow = Color3.fromRGB(225, 29, 72),
-	},
-	{
-		name = "Amber-Dark",
-		bg = Color3.fromRGB(15, 13, 10),
-		card = Color3.fromRGB(24, 21, 16),
-		btn = Color3.fromRGB(34, 29, 22),
-		btnHover = Color3.fromRGB(46, 40, 30),
-		stroke = Color3.fromRGB(48, 42, 30),
-		text = Color3.fromRGB(250, 246, 238),
-		muted = Color3.fromRGB(172, 160, 140),
-		accent = Color3.fromRGB(245, 158, 11),
-		glow = Color3.fromRGB(217, 119, 6),
-	},
-}
+local Themes = import("utilities/themes")
+local SettingsTab = import("components/main/settings_tab")
+local PRESETS = Themes.PRESETS
 
 local function getEnv()
 	return (type(getgenv) == "function" and getgenv()) or _G
@@ -2091,136 +2173,14 @@ function MainUI.new(options)
 		return tab
 	end
 
-	-- Built-in Settings tab template (returns tab so scripts can append more options)
 	function window:AddSettingsTab(sopts)
-		sopts = type(sopts) == "table" and sopts or {}
-		local RunService = game:GetService("RunService")
-		local VirtualUser = game:GetService("VirtualUser")
-		local LocalPlayer = game:GetService("Players").LocalPlayer
-
-		local tab = window:Tab({
-			Title = sopts.Title or "Settings",
-			Icon = sopts.Icon,
-		})
-
-		tab:Section("UI Controls")
-		tab:Toggle({
-			Title = "Floating Toggle Button",
-			Flag = "__floatingToggle",
-			Default = window:GetFloatingToggle(),
-			Callback = function(v)
-				window:SetFloatingToggle(v)
-			end,
-		})
-		tab:Keybind({
-			Title = "Hide / Show UI",
-			Flag = "__toggleKey",
-			Default = toggleKey,
-			IsToggleKey = true,
-		})
-		tab:Button({
-			Title = "Unload UI",
-			Callback = function()
-				window:Unload()
-			end,
-		})
-
-		-- Anti-AFK (Virtual Right-Click via VirtualUser, safe for PC & Mobile)
-		tab:Section("Performance & AFK")
-		local afkEnabled = false
-		local afkConn
-		local function sendAntiAfk()
-			pcall(function()
-				local cam = workspace.CurrentCamera
-				local cf = (cam and cam.CFrame) or CFrame.new()
-				VirtualUser:CaptureController()
-				VirtualUser:Button2Down(Vector2.new(0, 0), cf)
-				task.wait(0.05)
-				VirtualUser:Button2Up(Vector2.new(0, 0), cf)
-			end)
-		end
-		if LocalPlayer then
-			afkConn = LocalPlayer.Idled:Connect(function()
-				if afkEnabled and not window.Unloaded then
-					sendAntiAfk()
-				end
-			end)
-			track(afkConn)
-		end
-		tab:Toggle({
-			Title = "Anti AFK",
-			Flag = "__antiAfk",
-			Default = cfg:Get("__antiAfk", false),
-			Callback = function(v)
-				afkEnabled = v == true
-				cfg:Set("__antiAfk", afkEnabled)
-			end,
-		})
-
-		-- Black Screen / White Screen (CPU/GPU saver)
-		local blackGui
-		local function setBlackScreen(on)
-			if on then
-				if not blackGui then
-					blackGui = make("ScreenGui", {
-						Name = "OphynBlackScreen",
-						IgnoreGuiInset = true,
-						ResetOnSpawn = false,
-						DisplayOrder = -100,
-					}, LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") or CoreGui)
-					make("Frame", {
-						Size = UDim2.new(1, 0, 1, 0),
-						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-						BorderSizePixel = 0,
-					}, blackGui)
-				end
-				blackGui.Enabled = true
-				pcall(function() RunService:Set3dRenderingEnabled(false) end)
-			else
-				if blackGui then blackGui.Enabled = false end
-				pcall(function() RunService:Set3dRenderingEnabled(true) end)
-			end
-		end
-
-		local whiteOn = false
-		local blackOn = false
-		tab:Toggle({
-			Title = "White Screen (3D Off)",
-			Flag = "__whiteScreen",
-			Default = false,
-			Callback = function(v)
-				whiteOn = v == true
-				if whiteOn then
-					if blackGui then blackGui.Enabled = false end
-					pcall(function() RunService:Set3dRenderingEnabled(false) end)
-				elseif not blackOn then
-					pcall(function() RunService:Set3dRenderingEnabled(true) end)
-				end
-			end,
-		})
-		tab:Toggle({
-			Title = "Black Screen (3D Off)",
-			Flag = "__blackScreen",
-			Default = false,
-			Callback = function(v)
-				blackOn = v == true
-				setBlackScreen(blackOn)
-				if not blackOn and whiteOn then
-					pcall(function() RunService:Set3dRenderingEnabled(false) end)
-				end
-			end,
-		})
-
-		window:OnUnload(function()
-			afkEnabled = false
-			if blackGui then
-				pcall(function() blackGui:Destroy() end)
-				blackGui = nil
-			end
-			pcall(function() RunService:Set3dRenderingEnabled(true) end)
-		end)
-
-		return tab
+		return SettingsTab(window, {
+			toggleKey = toggleKey,
+			cfg = cfg,
+			make = make,
+			track = track,
+			CoreGui = CoreGui,
+		}, sopts)
 	end
 
 	return window
@@ -4577,383 +4537,32 @@ local function logoRole(role)
 	return settings.tintLogo and role or WHITE
 end
 
-local THEME_ORDER = {
-	"Carmim",
-	"Plant",
-	"Plant-Dark",
-	"Ocean-Dark",
-	"Rose-Dark",
-	"Amber-Dark",
-	"Dark",
-	"Light",
-	"Violet",
-	"Midnight",
-	"Amber",
-	"Indigo",
-	"Amethyst",
-}
-
-local THEMES = {
-	Amethyst = {
-		bg = Color3.fromRGB(20, 16, 20),
-		input = Color3.fromRGB(24, 19, 24),
-		card = Color3.fromRGB(28, 22, 28),
-		stroke = Color3.fromRGB(40, 32, 41),
-		btn2 = Color3.fromRGB(42, 36, 43),
-		btn2Hover = Color3.fromRGB(54, 47, 55),
-		text = Color3.fromRGB(233, 229, 234),
-		muted = Color3.fromRGB(125, 115, 126),
-		accent = Color3.fromRGB(235, 199, 246),
+local Themes = import("utilities/themes")
+local THEME_ORDER = Themes.ORDER
+local THEMES = {}
+for _, p in ipairs(Themes.PRESETS) do
+	local isLight = (p.name == "Light")
+	THEMES[p.name] = {
+		bg = p.bg,
+		input = p.card,
+		card = p.card,
+		stroke = p.stroke,
+		btn2 = p.btn,
+		btn2Hover = p.btnHover,
+		text = p.text,
+		muted = p.muted,
+		accent = p.accent,
 		warn = Color3.fromRGB(240, 176, 108),
 		success = Color3.fromRGB(120, 210, 140),
 		error = Color3.fromRGB(240, 120, 120),
-
-		submitBg = Color3.fromRGB(235, 199, 246),
-		submitText = Color3.fromRGB(24, 18, 26),
-
-		glowBase = Color3.fromRGB(226, 218, 230),
-		glowFrom = Color3.fromRGB(255, 255, 255),
-		glowTo = Color3.fromRGB(235, 199, 246),
-
-		confetti = {
-			Color3.fromRGB(235, 199, 246),
-			Color3.fromRGB(120, 210, 140),
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(240, 176, 108),
-			Color3.fromRGB(150, 190, 255),
-		},
-	},
-
-	Carmim = {
-		bg = Color3.fromRGB(10, 10, 10),
-		input = Color3.fromRGB(16, 14, 14),
-		card = Color3.fromRGB(20, 17, 17),
-		stroke = Color3.fromRGB(38, 32, 32),
-		btn2 = Color3.fromRGB(32, 28, 28),
-		btn2Hover = Color3.fromRGB(46, 40, 40),
-		text = Color3.fromRGB(240, 236, 236),
-		muted = Color3.fromRGB(130, 122, 122),
-		accent = Color3.fromRGB(230, 45, 55),
-		warn = Color3.fromRGB(240, 176, 108),
-		success = Color3.fromRGB(120, 210, 140),
-		error = Color3.fromRGB(240, 120, 120),
-
-		submitBg = Color3.fromRGB(139, 17, 27),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(255, 120, 120),
-		glowFrom = Color3.fromRGB(255, 90, 90),
-		glowTo = Color3.fromRGB(200, 20, 35),
-
-		confetti = {
-			Color3.fromRGB(230, 45, 55),
-			Color3.fromRGB(255, 120, 120),
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(240, 176, 108),
-			Color3.fromRGB(150, 20, 30),
-		},
-	},
-
-	Plant = {
-		bg = Color3.fromRGB(28, 94, 56),
-		input = Color3.fromRGB(23, 78, 46),
-		card = Color3.fromRGB(34, 108, 65),
-		stroke = Color3.fromRGB(58, 140, 92),
-		btn2 = Color3.fromRGB(44, 122, 74),
-		btn2Hover = Color3.fromRGB(56, 140, 88),
-		text = Color3.fromRGB(255, 255, 255),
-		muted = Color3.fromRGB(188, 226, 202),
-		accent = Color3.fromRGB(255, 255, 255),
-		warn = Color3.fromRGB(255, 214, 140),
-		success = Color3.fromRGB(200, 255, 210),
-		error = Color3.fromRGB(255, 150, 150),
-
-		submitBg = Color3.fromRGB(96, 205, 122),
-		submitText = Color3.fromRGB(14, 66, 36),
-
-		glowBase = Color3.fromRGB(255, 255, 255),
-		glowFrom = Color3.fromRGB(255, 255, 255),
-		glowTo = Color3.fromRGB(235, 255, 240),
-
-		confetti = {
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(150, 235, 170),
-			Color3.fromRGB(96, 205, 122),
-			Color3.fromRGB(255, 214, 140),
-			Color3.fromRGB(210, 255, 220),
-		},
-	},
-
-	["Ocean-Dark"] = {
-		bg = Color3.fromRGB(10, 13, 18),
-		input = Color3.fromRGB(13, 17, 24),
-		card = Color3.fromRGB(17, 22, 30),
-		stroke = Color3.fromRGB(34, 46, 62),
-		btn2 = Color3.fromRGB(24, 32, 44),
-		btn2Hover = Color3.fromRGB(32, 44, 60),
-		text = Color3.fromRGB(240, 245, 252),
-		muted = Color3.fromRGB(140, 158, 178),
-		accent = Color3.fromRGB(14, 165, 233),
-		warn = Color3.fromRGB(245, 158, 11),
-		success = Color3.fromRGB(56, 189, 248),
-		error = Color3.fromRGB(244, 63, 94),
-		submitBg = Color3.fromRGB(2, 132, 199),
-		submitText = Color3.fromRGB(255, 255, 255),
-		glowBase = Color3.fromRGB(56, 189, 248),
-		glowFrom = Color3.fromRGB(14, 165, 233),
-		glowTo = Color3.fromRGB(2, 132, 199),
-		confetti = { Color3.fromRGB(14, 165, 233), Color3.fromRGB(125, 211, 252), Color3.fromRGB(255, 255, 255) },
-	},
-	["Rose-Dark"] = {
-		bg = Color3.fromRGB(16, 11, 14),
-		input = Color3.fromRGB(21, 14, 18),
-		card = Color3.fromRGB(26, 18, 22),
-		stroke = Color3.fromRGB(50, 32, 42),
-		btn2 = Color3.fromRGB(36, 24, 30),
-		btn2Hover = Color3.fromRGB(48, 32, 40),
-		text = Color3.fromRGB(250, 240, 245),
-		muted = Color3.fromRGB(175, 145, 160),
-		accent = Color3.fromRGB(244, 63, 94),
-		warn = Color3.fromRGB(245, 158, 11),
-		success = Color3.fromRGB(251, 113, 133),
-		error = Color3.fromRGB(244, 63, 94),
-		submitBg = Color3.fromRGB(190, 18, 60),
-		submitText = Color3.fromRGB(255, 255, 255),
-		glowBase = Color3.fromRGB(251, 113, 133),
-		glowFrom = Color3.fromRGB(244, 63, 94),
-		glowTo = Color3.fromRGB(190, 18, 60),
-		confetti = { Color3.fromRGB(244, 63, 94), Color3.fromRGB(253, 164, 175), Color3.fromRGB(255, 255, 255) },
-	},
-	["Amber-Dark"] = {
-		bg = Color3.fromRGB(15, 13, 10),
-		input = Color3.fromRGB(19, 17, 13),
-		card = Color3.fromRGB(24, 21, 16),
-		stroke = Color3.fromRGB(48, 42, 30),
-		btn2 = Color3.fromRGB(34, 29, 22),
-		btn2Hover = Color3.fromRGB(46, 40, 30),
-		text = Color3.fromRGB(250, 246, 238),
-		muted = Color3.fromRGB(172, 160, 140),
-		accent = Color3.fromRGB(245, 158, 11),
-		warn = Color3.fromRGB(245, 158, 11),
-		success = Color3.fromRGB(251, 191, 36),
-		error = Color3.fromRGB(244, 63, 94),
-		submitBg = Color3.fromRGB(180, 83, 9),
-		submitText = Color3.fromRGB(255, 255, 255),
-		glowBase = Color3.fromRGB(251, 191, 36),
-		glowFrom = Color3.fromRGB(245, 158, 11),
-		glowTo = Color3.fromRGB(180, 83, 9),
-		confetti = { Color3.fromRGB(245, 158, 11), Color3.fromRGB(253, 230, 138), Color3.fromRGB(255, 255, 255) },
-	},
-	["Plant-Dark"] = {
-		bg = Color3.fromRGB(10, 10, 10),
-		input = Color3.fromRGB(14, 16, 14),
-		card = Color3.fromRGB(18, 22, 19),
-		stroke = Color3.fromRGB(34, 42, 36),
-		btn2 = Color3.fromRGB(28, 34, 29),
-		btn2Hover = Color3.fromRGB(40, 48, 42),
-		text = Color3.fromRGB(238, 242, 238),
-		muted = Color3.fromRGB(122, 132, 124),
-		accent = Color3.fromRGB(70, 214, 110),
-		warn = Color3.fromRGB(240, 176, 108),
-		success = Color3.fromRGB(120, 220, 150),
-		error = Color3.fromRGB(240, 120, 120),
-
-		submitBg = Color3.fromRGB(22, 101, 52),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(110, 255, 150),
-		glowFrom = Color3.fromRGB(90, 240, 130),
-		glowTo = Color3.fromRGB(30, 170, 70),
-
-		confetti = {
-			Color3.fromRGB(70, 214, 110),
-			Color3.fromRGB(150, 245, 175),
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(240, 176, 108),
-			Color3.fromRGB(22, 101, 52),
-		},
-	},
-
-	Dark = {
-		bg = Color3.fromRGB(10, 10, 10),
-		input = Color3.fromRGB(18, 18, 18),
-		card = Color3.fromRGB(23, 23, 23),
-		stroke = Color3.fromRGB(46, 46, 46),
-		btn2 = Color3.fromRGB(34, 34, 34),
-		btn2Hover = Color3.fromRGB(48, 48, 48),
-		text = Color3.fromRGB(255, 255, 255),
-		muted = Color3.fromRGB(150, 150, 150),
-		accent = Color3.fromRGB(255, 255, 255),
-		warn = Color3.fromRGB(240, 176, 108),
-		success = Color3.fromRGB(120, 210, 140),
-		error = Color3.fromRGB(240, 120, 120),
-
-		submitBg = Color3.fromRGB(66, 66, 66),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(255, 255, 255),
-		glowFrom = Color3.fromRGB(255, 255, 255),
-		glowTo = Color3.fromRGB(210, 210, 210),
-
-		confetti = {
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(200, 200, 200),
-			Color3.fromRGB(140, 140, 140),
-			Color3.fromRGB(240, 176, 108),
-			Color3.fromRGB(120, 210, 140),
-		},
-	},
-
-	Light = {
-		bg = Color3.fromRGB(255, 255, 255),
-		input = Color3.fromRGB(240, 240, 240),
-		card = Color3.fromRGB(245, 245, 245),
-		stroke = Color3.fromRGB(216, 216, 216),
-		btn2 = Color3.fromRGB(232, 232, 232),
-		btn2Hover = Color3.fromRGB(218, 218, 218),
-		text = Color3.fromRGB(10, 10, 10),
-		muted = Color3.fromRGB(110, 110, 110),
-		accent = Color3.fromRGB(10, 10, 10),
-		warn = Color3.fromRGB(196, 116, 24),
-		success = Color3.fromRGB(28, 150, 72),
-		error = Color3.fromRGB(210, 58, 58),
-
-		submitBg = Color3.fromRGB(20, 20, 20),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(30, 30, 30),
-		glowFrom = Color3.fromRGB(60, 60, 60),
-		glowTo = Color3.fromRGB(0, 0, 0),
-
-		confetti = {
-			Color3.fromRGB(10, 10, 10),
-			Color3.fromRGB(90, 90, 90),
-			Color3.fromRGB(160, 160, 160),
-			Color3.fromRGB(230, 150, 50),
-			Color3.fromRGB(50, 170, 100),
-		},
-	},
-
-	Violet = {
-		bg = Color3.fromRGB(94, 64, 162),
-		input = Color3.fromRGB(78, 52, 140),
-		card = Color3.fromRGB(108, 78, 180),
-		stroke = Color3.fromRGB(136, 108, 204),
-		btn2 = Color3.fromRGB(120, 90, 192),
-		btn2Hover = Color3.fromRGB(136, 106, 208),
-		text = Color3.fromRGB(255, 255, 255),
-		muted = Color3.fromRGB(214, 202, 242),
-		accent = Color3.fromRGB(255, 255, 255),
-		warn = Color3.fromRGB(255, 214, 140),
-		success = Color3.fromRGB(200, 255, 210),
-		error = Color3.fromRGB(255, 160, 170),
-
-		submitBg = Color3.fromRGB(58, 32, 112),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(255, 255, 255),
-		glowFrom = Color3.fromRGB(255, 255, 255),
-		glowTo = Color3.fromRGB(240, 232, 255),
-
-		confetti = {
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(214, 190, 255),
-			Color3.fromRGB(170, 130, 255),
-			Color3.fromRGB(255, 214, 140),
-			Color3.fromRGB(58, 32, 112),
-		},
-	},
-
-	Midnight = {
-		bg = Color3.fromRGB(26, 44, 104),
-		input = Color3.fromRGB(18, 32, 80),
-		card = Color3.fromRGB(34, 56, 124),
-		stroke = Color3.fromRGB(62, 88, 158),
-		btn2 = Color3.fromRGB(44, 70, 142),
-		btn2Hover = Color3.fromRGB(58, 86, 164),
-		text = Color3.fromRGB(255, 255, 255),
-		muted = Color3.fromRGB(190, 204, 240),
-		accent = Color3.fromRGB(255, 255, 255),
-		warn = Color3.fromRGB(255, 214, 140),
-		success = Color3.fromRGB(190, 255, 215),
-		error = Color3.fromRGB(255, 150, 160),
-
-		submitBg = Color3.fromRGB(52, 92, 196),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(255, 255, 255),
-		glowFrom = Color3.fromRGB(255, 255, 255),
-		glowTo = Color3.fromRGB(226, 236, 255),
-
-		confetti = {
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(170, 200, 255),
-			Color3.fromRGB(100, 150, 255),
-			Color3.fromRGB(255, 214, 140),
-			Color3.fromRGB(52, 92, 196),
-		},
-	},
-
-	Amber = {
-		bg = Color3.fromRGB(160, 84, 16),
-		input = Color3.fromRGB(132, 68, 10),
-		card = Color3.fromRGB(176, 98, 28),
-		stroke = Color3.fromRGB(206, 132, 62),
-		btn2 = Color3.fromRGB(186, 108, 38),
-		btn2Hover = Color3.fromRGB(200, 122, 52),
-		text = Color3.fromRGB(255, 255, 255),
-		muted = Color3.fromRGB(255, 228, 196),
-		accent = Color3.fromRGB(255, 255, 255),
-		warn = Color3.fromRGB(255, 240, 170),
-		success = Color3.fromRGB(215, 255, 205),
-		error = Color3.fromRGB(110, 18, 18),
-
-		submitBg = Color3.fromRGB(110, 50, 6),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(255, 255, 255),
-		glowFrom = Color3.fromRGB(255, 255, 255),
-		glowTo = Color3.fromRGB(255, 240, 220),
-
-		confetti = {
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(255, 220, 160),
-			Color3.fromRGB(255, 180, 90),
-			Color3.fromRGB(255, 240, 170),
-			Color3.fromRGB(110, 50, 6),
-		},
-	},
-
-	Indigo = {
-		bg = Color3.fromRGB(20, 14, 58),
-		input = Color3.fromRGB(15, 10, 46),
-		card = Color3.fromRGB(28, 20, 76),
-		stroke = Color3.fromRGB(50, 40, 112),
-		btn2 = Color3.fromRGB(38, 29, 96),
-		btn2Hover = Color3.fromRGB(52, 42, 122),
-		text = Color3.fromRGB(240, 238, 255),
-		muted = Color3.fromRGB(150, 142, 204),
-		accent = Color3.fromRGB(150, 132, 255),
-		warn = Color3.fromRGB(240, 190, 120),
-		success = Color3.fromRGB(120, 220, 160),
-		error = Color3.fromRGB(255, 120, 140),
-
-		submitBg = Color3.fromRGB(84, 64, 210),
-		submitText = Color3.fromRGB(255, 255, 255),
-
-		glowBase = Color3.fromRGB(160, 140, 255),
-		glowFrom = Color3.fromRGB(140, 120, 255),
-		glowTo = Color3.fromRGB(90, 70, 230),
-
-		confetti = {
-			Color3.fromRGB(150, 132, 255),
-			Color3.fromRGB(200, 190, 255),
-			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(240, 190, 120),
-			Color3.fromRGB(84, 64, 210),
-		},
-	},
-}
+		submitBg = p.accent,
+		submitText = isLight and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(24, 24, 24),
+		glowBase = p.glow,
+		glowFrom = p.accent,
+		glowTo = p.glow,
+		confetti = { p.accent, p.glow, Color3.fromRGB(255, 255, 255) },
+	}
+end
 
 local themeIndex = 1
 
@@ -9258,6 +8867,189 @@ function Platoboost:Validator()
 end
 
 return Platoboost
+end
+
+__modules["utilities/themes"] = function()
+-- Shared theme definitions for both KeySystem (ui.lua) and MainUI (main_ui.lua).
+local ORDER = {
+	"Carmim",
+	"Plant",
+	"Plant-Dark",
+	"Ocean-Dark",
+	"Rose-Dark",
+	"Amber-Dark",
+	"Dark",
+	"Light",
+	"Violet",
+	"Midnight",
+	"Amber",
+	"Indigo",
+	"Amethyst",
+}
+
+local PRESETS = {
+	{
+		name = "Plant-Dark",
+		bg = Color3.fromRGB(10, 12, 10),
+		card = Color3.fromRGB(18, 22, 18),
+		btn = Color3.fromRGB(24, 30, 25),
+		btnHover = Color3.fromRGB(32, 42, 34),
+		stroke = Color3.fromRGB(32, 42, 34),
+		text = Color3.fromRGB(240, 245, 241),
+		muted = Color3.fromRGB(140, 156, 144),
+		accent = Color3.fromRGB(34, 197, 94),
+		glow = Color3.fromRGB(22, 163, 74),
+	},
+	{
+		name = "Ocean-Dark",
+		bg = Color3.fromRGB(10, 13, 18),
+		card = Color3.fromRGB(17, 22, 30),
+		btn = Color3.fromRGB(24, 32, 44),
+		btnHover = Color3.fromRGB(32, 44, 60),
+		stroke = Color3.fromRGB(34, 46, 62),
+		text = Color3.fromRGB(240, 245, 252),
+		muted = Color3.fromRGB(140, 158, 178),
+		accent = Color3.fromRGB(14, 165, 233),
+		glow = Color3.fromRGB(2, 132, 199),
+	},
+	{
+		name = "Rose-Dark",
+		bg = Color3.fromRGB(16, 11, 14),
+		card = Color3.fromRGB(26, 18, 22),
+		btn = Color3.fromRGB(36, 24, 30),
+		btnHover = Color3.fromRGB(48, 32, 40),
+		stroke = Color3.fromRGB(50, 32, 42),
+		text = Color3.fromRGB(250, 240, 245),
+		muted = Color3.fromRGB(175, 145, 160),
+		accent = Color3.fromRGB(244, 63, 94),
+		glow = Color3.fromRGB(225, 29, 72),
+	},
+	{
+		name = "Amber-Dark",
+		bg = Color3.fromRGB(15, 13, 10),
+		card = Color3.fromRGB(24, 21, 16),
+		btn = Color3.fromRGB(34, 29, 22),
+		btnHover = Color3.fromRGB(46, 40, 30),
+		stroke = Color3.fromRGB(48, 42, 30),
+		text = Color3.fromRGB(250, 246, 238),
+		muted = Color3.fromRGB(172, 160, 140),
+		accent = Color3.fromRGB(245, 158, 11),
+		glow = Color3.fromRGB(217, 119, 6),
+	},
+	{
+		name = "Carmim",
+		bg = Color3.fromRGB(10, 10, 10),
+		card = Color3.fromRGB(20, 17, 17),
+		btn = Color3.fromRGB(32, 28, 28),
+		btnHover = Color3.fromRGB(46, 40, 40),
+		stroke = Color3.fromRGB(38, 32, 32),
+		text = Color3.fromRGB(240, 236, 236),
+		muted = Color3.fromRGB(130, 122, 122),
+		accent = Color3.fromRGB(230, 45, 55),
+		glow = Color3.fromRGB(200, 20, 35),
+	},
+	{
+		name = "Plant",
+		bg = Color3.fromRGB(28, 94, 56),
+		card = Color3.fromRGB(34, 108, 65),
+		btn = Color3.fromRGB(44, 122, 74),
+		btnHover = Color3.fromRGB(56, 140, 88),
+		stroke = Color3.fromRGB(58, 140, 92),
+		text = Color3.fromRGB(255, 255, 255),
+		muted = Color3.fromRGB(188, 226, 202),
+		accent = Color3.fromRGB(96, 205, 122),
+		glow = Color3.fromRGB(235, 255, 240),
+	},
+	{
+		name = "Dark",
+		bg = Color3.fromRGB(10, 10, 10),
+		card = Color3.fromRGB(23, 23, 23),
+		btn = Color3.fromRGB(34, 34, 34),
+		btnHover = Color3.fromRGB(48, 48, 48),
+		stroke = Color3.fromRGB(46, 46, 46),
+		text = Color3.fromRGB(255, 255, 255),
+		muted = Color3.fromRGB(150, 150, 150),
+		accent = Color3.fromRGB(255, 255, 255),
+		glow = Color3.fromRGB(210, 210, 210),
+	},
+	{
+		name = "Light",
+		bg = Color3.fromRGB(255, 255, 255),
+		card = Color3.fromRGB(245, 245, 245),
+		btn = Color3.fromRGB(232, 232, 232),
+		btnHover = Color3.fromRGB(218, 218, 218),
+		stroke = Color3.fromRGB(216, 216, 216),
+		text = Color3.fromRGB(10, 10, 10),
+		muted = Color3.fromRGB(110, 110, 110),
+		accent = Color3.fromRGB(30, 30, 30),
+		glow = Color3.fromRGB(180, 180, 180),
+	},
+	{
+		name = "Violet",
+		bg = Color3.fromRGB(14, 12, 20),
+		card = Color3.fromRGB(22, 18, 30),
+		btn = Color3.fromRGB(32, 27, 44),
+		btnHover = Color3.fromRGB(44, 38, 60),
+		stroke = Color3.fromRGB(46, 38, 62),
+		text = Color3.fromRGB(240, 236, 250),
+		muted = Color3.fromRGB(140, 130, 165),
+		accent = Color3.fromRGB(168, 85, 247),
+		glow = Color3.fromRGB(126, 34, 206),
+	},
+	{
+		name = "Midnight",
+		bg = Color3.fromRGB(10, 12, 20),
+		card = Color3.fromRGB(16, 20, 32),
+		btn = Color3.fromRGB(24, 30, 48),
+		btnHover = Color3.fromRGB(34, 42, 66),
+		stroke = Color3.fromRGB(34, 42, 64),
+		text = Color3.fromRGB(234, 240, 252),
+		muted = Color3.fromRGB(130, 144, 174),
+		accent = Color3.fromRGB(96, 165, 250),
+		glow = Color3.fromRGB(37, 99, 235),
+	},
+	{
+		name = "Amber",
+		bg = Color3.fromRGB(18, 14, 10),
+		card = Color3.fromRGB(28, 22, 15),
+		btn = Color3.fromRGB(40, 32, 22),
+		btnHover = Color3.fromRGB(54, 44, 30),
+		stroke = Color3.fromRGB(58, 46, 30),
+		text = Color3.fromRGB(252, 246, 236),
+		muted = Color3.fromRGB(178, 160, 132),
+		accent = Color3.fromRGB(251, 191, 36),
+		glow = Color3.fromRGB(217, 119, 6),
+	},
+	{
+		name = "Indigo",
+		bg = Color3.fromRGB(12, 12, 22),
+		card = Color3.fromRGB(19, 20, 34),
+		btn = Color3.fromRGB(28, 30, 50),
+		btnHover = Color3.fromRGB(40, 42, 68),
+		stroke = Color3.fromRGB(40, 42, 68),
+		text = Color3.fromRGB(236, 238, 252),
+		muted = Color3.fromRGB(138, 142, 178),
+		accent = Color3.fromRGB(129, 140, 248),
+		glow = Color3.fromRGB(79, 70, 229),
+	},
+	{
+		name = "Amethyst",
+		bg = Color3.fromRGB(20, 16, 20),
+		card = Color3.fromRGB(28, 22, 28),
+		btn = Color3.fromRGB(42, 36, 43),
+		btnHover = Color3.fromRGB(54, 47, 55),
+		stroke = Color3.fromRGB(40, 32, 41),
+		text = Color3.fromRGB(233, 229, 234),
+		muted = Color3.fromRGB(125, 115, 126),
+		accent = Color3.fromRGB(235, 199, 246),
+		glow = Color3.fromRGB(235, 199, 246),
+	},
+}
+
+return {
+	ORDER = ORDER,
+	PRESETS = PRESETS,
+}
 end
 
 __modules["variables"] = function()

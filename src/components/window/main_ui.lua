@@ -6,56 +6,9 @@ local Images = import("images/images")
 
 local MainUI = {}
 
-local PRESETS = {
-	{
-		name = "Plant-Dark",
-		bg = Color3.fromRGB(10, 12, 10),
-		card = Color3.fromRGB(18, 22, 18),
-		btn = Color3.fromRGB(24, 30, 25),
-		btnHover = Color3.fromRGB(32, 42, 34),
-		stroke = Color3.fromRGB(32, 42, 34),
-		text = Color3.fromRGB(240, 245, 241),
-		muted = Color3.fromRGB(140, 156, 144),
-		accent = Color3.fromRGB(34, 197, 94),
-		glow = Color3.fromRGB(22, 163, 74),
-	},
-	{
-		name = "Ocean-Dark",
-		bg = Color3.fromRGB(10, 13, 18),
-		card = Color3.fromRGB(17, 22, 30),
-		btn = Color3.fromRGB(24, 32, 44),
-		btnHover = Color3.fromRGB(32, 44, 60),
-		stroke = Color3.fromRGB(34, 46, 62),
-		text = Color3.fromRGB(240, 245, 252),
-		muted = Color3.fromRGB(140, 158, 178),
-		accent = Color3.fromRGB(14, 165, 233),
-		glow = Color3.fromRGB(2, 132, 199),
-	},
-	{
-		name = "Rose-Dark",
-		bg = Color3.fromRGB(16, 11, 14),
-		card = Color3.fromRGB(26, 18, 22),
-		btn = Color3.fromRGB(36, 24, 30),
-		btnHover = Color3.fromRGB(48, 32, 40),
-		stroke = Color3.fromRGB(50, 32, 42),
-		text = Color3.fromRGB(250, 240, 245),
-		muted = Color3.fromRGB(175, 145, 160),
-		accent = Color3.fromRGB(244, 63, 94),
-		glow = Color3.fromRGB(225, 29, 72),
-	},
-	{
-		name = "Amber-Dark",
-		bg = Color3.fromRGB(15, 13, 10),
-		card = Color3.fromRGB(24, 21, 16),
-		btn = Color3.fromRGB(34, 29, 22),
-		btnHover = Color3.fromRGB(46, 40, 30),
-		stroke = Color3.fromRGB(48, 42, 30),
-		text = Color3.fromRGB(250, 246, 238),
-		muted = Color3.fromRGB(172, 160, 140),
-		accent = Color3.fromRGB(245, 158, 11),
-		glow = Color3.fromRGB(217, 119, 6),
-	},
-}
+local Themes = import("utilities/themes")
+local SettingsTab = import("components/main/settings_tab")
+local PRESETS = Themes.PRESETS
 
 local function getEnv()
 	return (type(getgenv) == "function" and getgenv()) or _G
@@ -1919,136 +1872,14 @@ function MainUI.new(options)
 		return tab
 	end
 
-	-- Built-in Settings tab template (returns tab so scripts can append more options)
 	function window:AddSettingsTab(sopts)
-		sopts = type(sopts) == "table" and sopts or {}
-		local RunService = game:GetService("RunService")
-		local VirtualUser = game:GetService("VirtualUser")
-		local LocalPlayer = game:GetService("Players").LocalPlayer
-
-		local tab = window:Tab({
-			Title = sopts.Title or "Settings",
-			Icon = sopts.Icon,
-		})
-
-		tab:Section("UI Controls")
-		tab:Toggle({
-			Title = "Floating Toggle Button",
-			Flag = "__floatingToggle",
-			Default = window:GetFloatingToggle(),
-			Callback = function(v)
-				window:SetFloatingToggle(v)
-			end,
-		})
-		tab:Keybind({
-			Title = "Hide / Show UI",
-			Flag = "__toggleKey",
-			Default = toggleKey,
-			IsToggleKey = true,
-		})
-		tab:Button({
-			Title = "Unload UI",
-			Callback = function()
-				window:Unload()
-			end,
-		})
-
-		-- Anti-AFK (Virtual Right-Click via VirtualUser, safe for PC & Mobile)
-		tab:Section("Performance & AFK")
-		local afkEnabled = false
-		local afkConn
-		local function sendAntiAfk()
-			pcall(function()
-				local cam = workspace.CurrentCamera
-				local cf = (cam and cam.CFrame) or CFrame.new()
-				VirtualUser:CaptureController()
-				VirtualUser:Button2Down(Vector2.new(0, 0), cf)
-				task.wait(0.05)
-				VirtualUser:Button2Up(Vector2.new(0, 0), cf)
-			end)
-		end
-		if LocalPlayer then
-			afkConn = LocalPlayer.Idled:Connect(function()
-				if afkEnabled and not window.Unloaded then
-					sendAntiAfk()
-				end
-			end)
-			track(afkConn)
-		end
-		tab:Toggle({
-			Title = "Anti AFK",
-			Flag = "__antiAfk",
-			Default = cfg:Get("__antiAfk", false),
-			Callback = function(v)
-				afkEnabled = v == true
-				cfg:Set("__antiAfk", afkEnabled)
-			end,
-		})
-
-		-- Black Screen / White Screen (CPU/GPU saver)
-		local blackGui
-		local function setBlackScreen(on)
-			if on then
-				if not blackGui then
-					blackGui = make("ScreenGui", {
-						Name = "OphynBlackScreen",
-						IgnoreGuiInset = true,
-						ResetOnSpawn = false,
-						DisplayOrder = -100,
-					}, LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") or CoreGui)
-					make("Frame", {
-						Size = UDim2.new(1, 0, 1, 0),
-						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-						BorderSizePixel = 0,
-					}, blackGui)
-				end
-				blackGui.Enabled = true
-				pcall(function() RunService:Set3dRenderingEnabled(false) end)
-			else
-				if blackGui then blackGui.Enabled = false end
-				pcall(function() RunService:Set3dRenderingEnabled(true) end)
-			end
-		end
-
-		local whiteOn = false
-		local blackOn = false
-		tab:Toggle({
-			Title = "White Screen (3D Off)",
-			Flag = "__whiteScreen",
-			Default = false,
-			Callback = function(v)
-				whiteOn = v == true
-				if whiteOn then
-					if blackGui then blackGui.Enabled = false end
-					pcall(function() RunService:Set3dRenderingEnabled(false) end)
-				elseif not blackOn then
-					pcall(function() RunService:Set3dRenderingEnabled(true) end)
-				end
-			end,
-		})
-		tab:Toggle({
-			Title = "Black Screen (3D Off)",
-			Flag = "__blackScreen",
-			Default = false,
-			Callback = function(v)
-				blackOn = v == true
-				setBlackScreen(blackOn)
-				if not blackOn and whiteOn then
-					pcall(function() RunService:Set3dRenderingEnabled(false) end)
-				end
-			end,
-		})
-
-		window:OnUnload(function()
-			afkEnabled = false
-			if blackGui then
-				pcall(function() blackGui:Destroy() end)
-				blackGui = nil
-			end
-			pcall(function() RunService:Set3dRenderingEnabled(true) end)
-		end)
-
-		return tab
+		return SettingsTab(window, {
+			toggleKey = toggleKey,
+			cfg = cfg,
+			make = make,
+			track = track,
+			CoreGui = CoreGui,
+		}, sopts)
 	end
 
 	return window
