@@ -1058,9 +1058,12 @@ function Pages.new(ctx)
 	end
 
 	-- Style 1 draws the line under the topbar; style 2 draws it under the row of Tabs
-	local topLine = line(page, 14, TOPBAR_H, W - 28, 1)
-	local tabsLine = line(page, 14, TOPBAR_H + TABS_BAR_H, W - 28, 1)
-	local sideLine = line(page, SIDE_W, TOPBAR_H + 10, 1, H - TOPBAR_H - 20)
+	local topLine = line(page, 14, TOPBAR_H, 10, 1)
+	topLine.Size = UDim2.new(1, -28, 0, 1)
+	local tabsLine = line(page, 14, TOPBAR_H + TABS_BAR_H, 10, 1)
+	tabsLine.Size = UDim2.new(1, -28, 0, 1)
+	local sideLine = line(page, SIDE_W, TOPBAR_H + 10, 1, 10)
+	sideLine.Size = UDim2.new(0, 1, 1, -(TOPBAR_H + 20))
 
 	-- Tabs (a column in style 1, a row in style 2)
 	local sidebar = make("ScrollingFrame", {
@@ -1165,6 +1168,9 @@ function Pages.new(ctx)
 		tween(page, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Quint)
 		tween(content, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, -H) }, Quint)
 		task.delay(SLIDE_TIME + 0.05, function()
+			if opened then
+				content.Visible = false
+			end
 			moving = false
 		end)
 	end
@@ -1174,6 +1180,7 @@ function Pages.new(ctx)
 			return
 		end
 		opened, moving = false, true
+		content.Visible = true
 		tween(page, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, H) }, Quint)
 		tween(content, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Quint)
 		task.delay(SLIDE_TIME + 0.05, function()
