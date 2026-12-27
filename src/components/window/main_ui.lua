@@ -1100,22 +1100,25 @@ function MainUI.new(options)
 				Font = Enum.Font.GothamBold,
 			}, holder)
 			bind(tLbl, "TextColor3", "text")
-			local vLbl = make("TextLabel", {
+			local vBox = make("TextBox", {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, 0, 0, 0),
-				Size = UDim2.new(0.3, 0, 0, 16),
-				BackgroundTransparency = 1,
+				Position = UDim2.new(1, 0, 0, -2),
+				Size = UDim2.new(0, 56, 0, 20),
+				BackgroundColor3 = THEME.btn,
 				Text = tostring(val),
 				TextSize = 12,
-				TextColor3 = THEME.muted,
-				TextXAlignment = Enum.TextXAlignment.Right,
-				Font = Enum.Font.Gotham,
+				TextColor3 = THEME.text,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Font = Enum.Font.GothamMedium,
+				ClearTextOnFocus = false,
 			}, holder)
-			bind(vLbl, "TextColor3", "muted")
+			bind(vBox, "BackgroundColor3", "btn")
+			bind(vBox, "TextColor3", "text")
+			round(vBox, 5, THEME.stroke)
 
 			local bar = make("Frame", {
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 0, 1, -2),
+				Position = UDim2.new(0, 0, 1, -4),
 				Size = UDim2.new(1, 0, 0, 8),
 				BackgroundColor3 = THEME.btn,
 				BorderSizePixel = 0,
@@ -1123,25 +1126,43 @@ function MainUI.new(options)
 			}, holder)
 			bind(bar, "BackgroundColor3", "btn")
 			round(bar, 4)
+			local initPct = maxV > minV and (val - minV) / (maxV - minV) or 0
 			local fill = make("Frame", {
-				Size = UDim2.new(maxV > minV and (val - minV) / (maxV - minV) or 0, 0, 1, 0),
+				Size = UDim2.new(initPct, 0, 1, 0),
 				BackgroundColor3 = THEME.accent,
 				BorderSizePixel = 0,
 			}, bar)
 			bind(fill, "BackgroundColor3", "accent")
 			round(fill, 4)
 
+			local knob = make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(initPct, 0, 0.5, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BorderSizePixel = 0,
+				ZIndex = 3,
+			}, bar)
+			round(knob, 7, THEME.accent)
+
 			local draggingS = false
 			local function applyV(v, fire, saveNow)
-				local snapped = math.floor(((v - minV) / step) + 0.5) * step + minV
+				local num = tonumber(v) or val
+				local snapped = math.floor(((num - minV) / step) + 0.5) * step + minV
 				val = math.clamp(snapped, minV, maxV)
-				vLbl.Text = tostring(val)
-				fill.Size = UDim2.new(maxV > minV and (val - minV) / (maxV - minV) or 0, 0, 1, 0)
+				vBox.Text = tostring(val)
+				local pct = maxV > minV and (val - minV) / (maxV - minV) or 0
+				fill.Size = UDim2.new(pct, 0, 1, 0)
+				knob.Position = UDim2.new(pct, 0, 0.5, 0)
 				if saveNow and flag then cfg:Set(flag, val) end
 				if fire and not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, val)
 				end
 			end
+
+			vBox.FocusLost:Connect(function()
+				applyV(vBox.Text, true, true)
+			end)
 			local function fromX(x, saveNow)
 				local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
 				applyV(minV + rel * (maxV - minV), true, saveNow)
