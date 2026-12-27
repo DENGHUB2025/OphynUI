@@ -265,24 +265,61 @@ KeySystem.new({
         local win = MainUI.new({
             Title = "My Hub",
             Subtitle = "Hub Panel",
+            Version = "1.0.0",
             Folder = "MyHub",
             Width = 600,
             Height = 400,
             Keybind = Enum.KeyCode.LeftControl,
+            Logo = "rbxassetid://1234567890",
+            ToggleIcon = "rbxassetid://1234567890",
+            FloatingToggle = true,
         })
 
-        win:Notify("Loaded!", "MainUI ready", 3)
+        win:Notify("Loaded!", "MainUI ready", 5)
 
-        local tab = win:Tab({ Title = "Main" })
+        local tab = win:Tab({ Title = "Main", Icon = "house" })
         tab:Search({ Placeholder = "Search..." })
         tab:StatCard({ Title = "Status", Value = "Running" })
+        tab:Image({ Title = "Banner", Image = "rbxassetid://1234567890", Height = 80 })
         local bar = tab:ProgressBar({ Title = "Progress", Default = 25, Max = 100 })
         bar:Set(80)
 
         tab:Divider()
         tab:Section("Controls")
+        local status = tab:Label({ Text = "Ready" })
+        tab:Paragraph({ Title = "Live Stats", Desc = "Running..." })
+        tab:Button({ Title = "Action", Callback = function() status:SetText("Clicked!") end })
+        tab:Button({
+            Title = "Confirm Dialog",
+            Callback = function()
+                win:Dialog({
+                    Title = "Confirm",
+                    Desc = "Run this action?",
+                    ConfirmText = "Yes",
+                    CancelText = "No",
+                    OnConfirm = function() status:SetText("Confirmed!") end,
+                })
+            end,
+        })
         local t = tab:Toggle({ Title = "Auto Farm", Flag = "auto_farm", Default = false, Callback = print })
         t:SetVisible(true)
+
+        tab:Dropdown({
+            Title = "Target Seeds",
+            Flag = "seeds",
+            Multi = true,
+            Values = { "Carrot", "Corn", "Tomato", "Pumpkin" },
+            Default = { "Carrot" },
+            Callback = function(list) print(table.concat(list, ", ")) end,
+        })
+        tab:Slider({ Title = "WalkSpeed", Flag = "speed", Min = 16, Max = 100, Default = 16, Callback = print })
+        tab:Textbox({ Title = "Note", Flag = "note", Placeholder = "Type...", Callback = print })
+        tab:Keybind({ Title = "Action Key", Flag = "action_key", Default = Enum.KeyCode.E, Callback = function() print("Pressed!") end })
+        tab:ColorPicker({ Title = "ESP Color", Flag = "esp_color", Default = Color3.fromRGB(16, 185, 129), Callback = print })
+
+        local grp = tab:Group("Advanced", false)
+        grp:Add(tab:Button({ Title = "Switch to Ocean-Dark", Callback = function() win:SetTheme("Ocean-Dark") end }))
+        grp:Add(tab:Button({ Title = "Go to Settings", Callback = function() win:SelectTab("Settings") end }))
 
         win:AddSettingsTab({ Title = "Settings" })
     end,
@@ -349,8 +386,28 @@ KeySystem.new({
     </section>
 
     <section id="themes">
-      <h2>Themes (13 Presets) &amp; Key Providers</h2>
-      <p><strong>13 ธีมใน <code>src/utilities/themes.lua</code>:</strong></p>
+      <h2>Options, Icons &amp; Themes</h2>
+      <h3><code>MainUI.new(options)</code></h3>
+      <table>
+        <thead><tr><th>Option</th><th>Type</th><th>Default</th><th>รายละเอียด</th></tr></thead>
+        <tbody>
+          <tr><td><code>Title</code></td><td><code>string</code></td><td><code>"Ophyn Main UI"</code></td><td>ชื่อหัวหน้าต่างหลัก</td></tr>
+          <tr><td><code>Subtitle</code></td><td><code>string</code></td><td><code>nil</code></td><td>ข้อความรองข้างชื่อหัวหน้าต่าง</td></tr>
+          <tr><td><code>Version</code></td><td><code>string</code></td><td><code>nil</code></td><td>ป้ายเวอร์ชัน</td></tr>
+          <tr><td><code>Folder</code></td><td><code>string</code></td><td><code>"OphynUI"</code></td><td>โฟลเดอร์เก็บ config (<code>&lt;Folder&gt;/configs/&lt;Username&gt;.json</code>)</td></tr>
+          <tr><td><code>Name</code></td><td><code>string</code></td><td><code>"OphynMainUI"</code></td><td>ชื่อ <code>ScreenGui</code></td></tr>
+          <tr><td><code>Width</code> / <code>Height</code></td><td><code>number</code></td><td><code>600</code> / <code>400</code></td><td>ขนาดเริ่มต้น (Width <code>460–760</code>, Height <code>280–520</code>)</td></tr>
+          <tr><td><code>Keybind</code></td><td><code>Enum.KeyCode</code></td><td><code>LeftControl</code></td><td>ปุ่มลัดสำหรับซ่อน/แสดง UI</td></tr>
+          <tr><td><code>Logo</code></td><td><code>string</code> / <code>number</code></td><td><code>env.__OphynLogo</code></td><td>โลโก้ UI และปุ่ม Floating (<code>rbxassetid://...</code> หรือเลข asset ID)</td></tr>
+          <tr><td><code>ToggleIcon</code></td><td><code>string</code> / <code>number</code></td><td><code>options.Logo</code></td><td>กำหนดไอคอนเฉพาะปุ่ม Floating Toggle</td></tr>
+          <tr><td><code>FloatingToggle</code></td><td><code>boolean</code></td><td><code>true</code> (จำค่าใน config)</td><td>เปิด/ปิดปุ่ม Floating Toggle (แสดงตอนซ่อนหน้าต่างหลัก)</td></tr>
+        </tbody>
+      </table>
+      <h3>การตั้งค่า Icons (<code>src/utilities/lucide.lua</code>)</h3>
+      <p>รองรับทั้ง <strong>Lucide icon name</strong> (โหลดและ cache ไว้ที่ <code>Ophyn-LucidePack.lua</code>) และ <strong>Roblox Asset ID</strong> เช่น <code>"rbxassetid://1234567890"</code></p>
+      <p>รองรับ alias ชื่อเก่า เช่น <code>home</code> → <code>house</code>, <code>cog</code> → <code>settings</code>, <code>alert-triangle</code> → <code>triangle-alert</code>, <code>check-circle</code> → <code>circle-check</code>, <code>loader</code> → <code>loader-circle</code>, <code>edit</code> → <code>square-pen</code>, <code>trash</code> → <code>trash-2</code></p>
+      <p>ใช้ได้กับ <code>win:Tab({ Title = "Main", Icon = "house" })</code>, <code>tab:Image({ Image = "rbxassetid://..." })</code> และ <code>api:SetGetkeyIcon(icon)</code> ใน KeySystem</p>
+      <h3>Themes (13 Presets)</h3>
       <p>
         <code>Plant-Dark</code>, <code>Ocean-Dark</code>, <code>Rose-Dark</code>, <code>Amber-Dark</code>,
         <code>Carmim</code>, <code>Plant</code>, <code>Dark</code>, <code>Light</code>,

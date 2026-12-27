@@ -52,13 +52,17 @@ KeySystem.new({
             Width = 600,
             Height = 400,
             Keybind = Enum.KeyCode.LeftControl,
+            Logo = "rbxassetid://1234567890",
+            ToggleIcon = "rbxassetid://1234567890",
+            FloatingToggle = true,
         })
 
-        win:Notify("Loaded!", "MainUI ready", 3)
+        win:Notify("Loaded!", "MainUI ready", 5)
 
-        local tab = win:Tab({ Title = "Main" })
+        local tab = win:Tab({ Title = "Main", Icon = "house" })
         tab:Search({ Placeholder = "Search options..." })
         tab:StatCard({ Title = "Status", Value = "Running" })
+        tab:Image({ Title = "Banner", Image = "rbxassetid://1234567890", Height = 80 })
         local bar = tab:ProgressBar({ Title = "Progress", Default = 25, Max = 100 })
         bar:Set(75)
 
@@ -67,6 +71,18 @@ KeySystem.new({
         local status = tab:Label({ Text = "Ready" })
         tab:Paragraph({ Title = "Live Stats", Desc = "Running..." })
         tab:Button({ Title = "Action", Callback = function() status:SetText("Clicked!") end })
+        tab:Button({
+            Title = "Confirm Dialog",
+            Callback = function()
+                win:Dialog({
+                    Title = "Confirm",
+                    Desc = "Run this action?",
+                    ConfirmText = "Yes",
+                    CancelText = "No",
+                    OnConfirm = function() status:SetText("Confirmed!") end,
+                })
+            end,
+        })
         local t = tab:Toggle({ Title = "Auto Farm", Flag = "auto_farm", Default = false, Callback = function(v) print(v) end })
         t:SetVisible(true)
 
@@ -80,6 +96,12 @@ KeySystem.new({
         })
         tab:Slider({ Title = "WalkSpeed", Flag = "speed", Min = 16, Max = 100, Default = 16, Callback = function(v) print(v) end })
         tab:Textbox({ Title = "Note", Flag = "note", Placeholder = "Type...", Callback = function(text) print(text) end })
+        tab:Keybind({ Title = "Action Key", Flag = "action_key", Default = Enum.KeyCode.E, Callback = function() print("Pressed!") end })
+        tab:ColorPicker({ Title = "ESP Color", Flag = "esp_color", Default = Color3.fromRGB(16, 185, 129), Callback = function(c) print(c) end })
+
+        local grp = tab:Group("Advanced", false)
+        grp:Add(tab:Button({ Title = "Switch to Ocean-Dark", Callback = function() win:SetTheme("Ocean-Dark") end }))
+        grp:Add(tab:Button({ Title = "Go to Settings", Callback = function() win:SelectTab("Settings") end }))
 
         win:AddSettingsTab({ Title = "Settings" })
     end,
@@ -135,6 +157,41 @@ Default path: `<Folder>/configs/<Username>.json`
 - `Config:SaveProfile(name)` / `Config:LoadProfile(name)` / `Config:DeleteProfile(name)`
 
 ---
+
+## Options & Customization
+
+### `MainUI.new(options)`
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `Title` | `string` | `"Ophyn Main UI"` | Main window header title |
+| `Subtitle` | `string` | `nil` | Optional subtitle next to title |
+| `Version` | `string` | `nil` | Optional version badge |
+| `Folder` | `string` | `"OphynUI"` | Config folder (`<Folder>/configs/<Username>.json`) |
+| `Name` | `string` | `"OphynMainUI"` | `ScreenGui` name |
+| `Width` | `number` | `600` | Initial width (`460`–`760`) |
+| `Height` | `number` | `400` | Initial height (`280`–`520`) |
+| `Keybind` | `Enum.KeyCode` | `LeftControl` | Key to hide/show the UI |
+| `Logo` | `string` / `number` | `env.__OphynLogo` | UI / Floating toggle logo (`rbxassetid://...` or asset ID) |
+| `ToggleIcon` | `string` / `number` | `options.Logo` | Override icon specifically for the Floating Toggle button |
+| `FloatingToggle` | `boolean` | `true` (saved in config) | Enable/disable Floating Toggle button (shown when main UI is hidden) |
+
+### `KeySystem.new(options)`
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `Title` | `string` | — | Key System window title |
+| `Description` | `string` | — | Subtitle / description |
+| `Theme` | `string` | `"Plant-Dark"` | Any of the 13 theme presets |
+| `Folder` | `string` | `"OphynUI"` | Save folder for key & theme |
+| `ChangeTheme` | `"true"` / `boolean` | — | Enable theme switcher |
+| `Keyless` | `{ enabled, showcard }` | — | Optional keyless mode |
+| `Callback` | `function(key)` | — | Called after key validation |
+
+### Icons (`src/utilities/lucide.lua`)
+OphynUI supports **Lucide icons** (loaded automatically from mirrors and cached to `Ophyn-LucidePack.lua`) and **Roblox Asset IDs**:
+- **Asset ID**: `"rbxassetid://1234567890"` (or numeric ID)
+- **Lucide name**: e.g. `"house"`, `"settings"`, `"triangle-alert"`, `"circle-check"`, `"loader-circle"`, `"square-pen"`, `"trash-2"`
+- **Legacy aliases supported**: `home` → `house`, `cog` → `settings`, `alert-triangle` → `triangle-alert`, `check-circle` → `circle-check`, `x-circle` → `circle-x`, `loader` → `loader-circle`, `edit` → `square-pen`, `trash` → `trash-2`
+- **Where used**: `tab({ Title = "Main", Icon = "house" })`, `tab:Image({ Title = "Banner", Image = "rbxassetid://1234567890", Height = 80 })`, and KeySystem icon methods (`api:SetGetkeyIcon(icon)`).
 
 ## Themes (13 Presets)
 Shared between KeySystem and MainUI (`src/utilities/themes.lua`):
