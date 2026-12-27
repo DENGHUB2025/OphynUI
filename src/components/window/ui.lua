@@ -3187,8 +3187,10 @@ markTitleFont(hubTitle)
 				local delta = input.Position - resizeStart
 				local cam = workspace.CurrentCamera
 				local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-				local newW = math.clamp(resizeStartSize.X.Offset + delta.X, 460, math.max(460, vp.X - 32))
-				local newH = math.clamp(resizeStartSize.Y.Offset + delta.Y, 260, math.max(260, vp.Y - 32))
+				local maxW = math.min(760, math.max(460, vp.X - 32))
+				local maxH = math.min(520, math.max(260, vp.Y - 32))
+				local newW = math.clamp(resizeStartSize.X.Offset + delta.X, 460, maxW)
+				local newH = math.clamp(resizeStartSize.Y.Offset + delta.Y, 260, maxH)
 				main.Size = UDim2.new(0, newW, 0, newH)
 			end
 		end)
