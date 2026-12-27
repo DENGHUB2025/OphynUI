@@ -765,9 +765,16 @@ function MainUI.new(options)
 		end
 	end))
 
-	track(main:GetPropertyChangedSignal("Visible"):Connect(function()
-		fab.Visible = not main.Visible
-	end))
+	local fabEnabled = cfg:Get("__floatingToggle", true)
+	if options.FloatingToggle ~= nil then
+		fabEnabled = options.FloatingToggle == true
+	end
+
+	local function updateFabVisibility()
+		fab.Visible = fabEnabled and not main.Visible
+	end
+
+	track(main:GetPropertyChangedSignal("Visible"):Connect(updateFabVisibility))
 
 	-- Hide / Show keybind (default LeftControl)
 	track(UserInputService.InputBegan:Connect(function(input, gp)
@@ -893,6 +900,17 @@ function MainUI.new(options)
 		end
 		return self
 	end
+	function window:SetFloatingToggle(enabled)
+		fabEnabled = enabled == true
+		cfg:Set("__floatingToggle", fabEnabled)
+		updateFabVisibility()
+		return self
+	end
+
+	function window:GetFloatingToggle()
+		return fabEnabled
+	end
+
 	function window:Unload()
 		if unloaded then
 			return
