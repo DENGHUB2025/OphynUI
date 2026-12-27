@@ -3093,6 +3093,58 @@ markTitleFont(hubTitle)
 	snap()
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(snap)
 
+	-- Window dragging (top bar / mouse & touch)
+	do
+		local dragging = false
+		local dragInput, dragStart, startPos
+		local dragHandle = make("Frame", {
+			Name = "DragHandle",
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, -76, 0, 46),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Active = true,
+			ZIndex = 2,
+		}, content)
+
+		dragHandle.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if not state.ready or state.closing then
+					return
+				end
+				dragging = true
+				snapLocked = true
+				dragStart = input.Position
+				startPos = main.Position
+			end
+		end)
+		dragHandle.InputChanged:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				dragInput = input
+			end
+		end)
+		local winDragMove = UserInputService.InputChanged:Connect(function(input)
+			if dragging and input == dragInput then
+				local delta = input.Position - dragStart
+				main.Position = UDim2.new(
+					startPos.X.Scale,
+					startPos.X.Offset + delta.X,
+					startPos.Y.Scale,
+					startPos.Y.Offset + delta.Y
+				)
+			end
+		end)
+		local winDragEnd = UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+		root.Destroying:Connect(function()
+			winDragMove:Disconnect()
+			winDragEnd:Disconnect()
+		end)
+	end
+
 	task.spawn(function()
 		if SHOW_INTRO then
 			main.Size = UDim2.new(0, INTRO_SIZE - 20, 0, INTRO_SIZE - 20)

@@ -1068,6 +1068,359 @@ function Pages.new(ctx)
 			return paragraph
 		end
 
+		function obj:Label(p)
+			p = type(p) == "table" and p or { Text = p }
+			local text = p.Text ~= nil and tostring(p.Text) or ""
+			local label = make("TextLabel", {
+				Name = "Label",
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Text = text,
+				TextSize = tonumber(p.TextSize) or 12,
+				TextColor3 = p.Color and parseColor(p.Color) or "muted",
+				TextWrapped = true,
+				TextXAlignment = p.Align or Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				FontFace = p.Bold and FONT_BOLD or FONT,
+				LayoutOrder = nextOrder(),
+			}, tab.scroll)
+
+			local item = { Frame = label }
+			function item:SetText(str)
+				label.Text = tostring(str)
+				return self
+			end
+			item.Set = item.SetText
+			function item:SetColor(col)
+				local parsed = parseColor(col)
+				if parsed then
+					ctx.unbind(label, "TextColor3")
+					label.TextColor3 = parsed
+				end
+				return self
+			end
+			function item:Destroy()
+				label:Destroy()
+			end
+			return item
+		end
+
+		function obj:Toggle(p)
+			p = type(p) == "table" and p or {}
+			local value = p.Default == true or p.Value == true
+			local callback = type(p.Callback) == "function" and p.Callback or nil
+
+			local row = make("TextButton", {
+				Name = "Toggle",
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundColor3 = "card",
+				BackgroundTransparency = 0,
+				BorderSizePixel = 0,
+				AutoButtonColor = false,
+				Text = "",
+				LayoutOrder = nextOrder(),
+			}, tab.scroll)
+			round(row, 8, "stroke")
+			make("UIPadding", {
+				PaddingTop = UDim.new(0, 9),
+				PaddingBottom = UDim.new(0, 9),
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}, row)
+
+			local textCol = make("Frame", {
+				Size = UDim2.new(1, -50, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+			}, row)
+			make("UIListLayout", {
+				Padding = UDim.new(0, 2),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, textCol)
+
+			local titleLabel = make("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Text = p.Title ~= nil and tostring(p.Title) or "Toggle",
+				TextSize = 13,
+				TextColor3 = "text",
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = FONT_BOLD,
+				LayoutOrder = 1,
+			}, textCol)
+
+			local descText = p.Desc ~= nil and tostring(p.Desc) or ""
+			local descLabel = make("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Text = descText,
+				TextSize = 11,
+				TextColor3 = "muted",
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = FONT,
+				LayoutOrder = 2,
+				Visible = descText ~= "",
+			}, textCol)
+
+			local switch = make("Frame", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Size = UDim2.new(0, 38, 0, 20),
+				BackgroundColor3 = value and "accent" or "btn2",
+				BorderSizePixel = 0,
+			}, row)
+			round(switch, 10, "stroke")
+
+			local knob = make("Frame", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = value and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundColor3 = value and Color3.new(1, 1, 1) or "muted",
+				BorderSizePixel = 0,
+			}, switch)
+			round(knob, 7)
+
+			local function render()
+				tween(switch, 0.16, { BackgroundColor3 = value and C.accent or C.btn2 })
+				tween(knob, 0.16, {
+					Position = value and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+					BackgroundColor3 = value and Color3.new(1, 1, 1) or C.muted,
+				})
+			end
+
+			local function setState(v, fire)
+				value = v == true
+				render()
+				if fire and callback then
+					task.spawn(function()
+						local ok, err = pcall(callback, value)
+						if not ok then
+							warn("[Ophyn] Toggle callback error: " .. tostring(err))
+						end
+					end)
+				end
+			end
+
+			row.MouseButton1Click:Connect(function()
+				if state.closing then
+					return
+				end
+				setState(not value, true)
+			end)
+
+			local item = { Frame = row }
+			function item:Get()
+				return value
+			end
+			function item:Set(v)
+				setState(v, true)
+				return self
+			end
+			function item:SetTitle(str)
+				titleLabel.Text = tostring(str)
+				return self
+			end
+			function item:SetDesc(str)
+				descLabel.Text = tostring(str)
+				descLabel.Visible = descLabel.Text ~= ""
+				return self
+			end
+			function item:Destroy()
+				row:Destroy()
+			end
+			return item
+		end
+
+		function obj:Dropdown(p)
+			p = type(p) == "table" and p or {}
+			local values = type(p.Values) == "table" and p.Values or {}
+			local current = p.Default
+			if current == nil and #values > 0 then
+				current = values[1]
+			end
+			local callback = type(p.Callback) == "function" and p.Callback or nil
+			local openedDrop = false
+
+			local holder = make("Frame", {
+				Name = "Dropdown",
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundColor3 = "card",
+				BackgroundTransparency = 0,
+				BorderSizePixel = 0,
+				ClipsDescendants = true,
+				LayoutOrder = nextOrder(),
+			}, tab.scroll)
+			round(holder, 8, "stroke")
+			make("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, holder)
+
+			local header = make("TextButton", {
+				Size = UDim2.new(1, 0, 0, 38),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				AutoButtonColor = false,
+				Text = "",
+				LayoutOrder = 1,
+			}, holder)
+			make("UIPadding", {
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}, header)
+
+			local titleLabel = make("TextLabel", {
+				Size = UDim2.new(0.5, 0, 1, 0),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Text = p.Title ~= nil and tostring(p.Title) or "Dropdown",
+				TextSize = 13,
+				TextColor3 = "text",
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				FontFace = FONT_BOLD,
+			}, header)
+
+			local valueLabel = make("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -18, 0, 0),
+				Size = UDim2.new(0.45, 0, 1, 0),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Text = current ~= nil and tostring(current) or "None",
+				TextSize = 12,
+				TextColor3 = "muted",
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				FontFace = FONT,
+			}, header)
+
+			local arrow = make("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Text = "▾",
+				TextSize = 12,
+				TextColor3 = "muted",
+				FontFace = FONT_BOLD,
+			}, header)
+
+			local list = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Visible = false,
+				LayoutOrder = 2,
+			}, holder)
+			make("UIPadding", {
+				PaddingTop = UDim.new(0, 2),
+				PaddingBottom = UDim.new(0, 8),
+				PaddingLeft = UDim.new(0, 8),
+				PaddingRight = UDim.new(0, 8),
+			}, list)
+			make("UIListLayout", {
+				Padding = UDim.new(0, 4),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, list)
+
+			local function selectValue(v, fire)
+				current = v
+				valueLabel.Text = v ~= nil and tostring(v) or "None"
+				openedDrop = false
+				list.Visible = false
+				arrow.Text = "▾"
+				if fire and callback then
+					task.spawn(function()
+						local ok, err = pcall(callback, current)
+						if not ok then
+							warn("[Ophyn] Dropdown callback error: " .. tostring(err))
+						end
+					end)
+				end
+			end
+
+			local function rebuildOptions(newValues)
+				values = type(newValues) == "table" and newValues or {}
+				for _, child in ipairs(list:GetChildren()) do
+					if child:IsA("TextButton") then
+						child:Destroy()
+					end
+				end
+				for i, opt in ipairs(values) do
+					local optBtn = make("TextButton", {
+						Size = UDim2.new(1, 0, 0, 28),
+						BackgroundColor3 = "btn2",
+						BackgroundTransparency = 0,
+						BorderSizePixel = 0,
+						AutoButtonColor = false,
+						Text = "  " .. tostring(opt),
+						TextSize = 12,
+						TextColor3 = "text",
+						TextXAlignment = Enum.TextXAlignment.Left,
+						FontFace = FONT,
+						LayoutOrder = i,
+					}, list)
+					round(optBtn, 6)
+					optBtn.MouseEnter:Connect(function()
+						tween(optBtn, 0.12, { BackgroundColor3 = C.btn2Hover })
+					end)
+					optBtn.MouseLeave:Connect(function()
+						tween(optBtn, 0.12, { BackgroundColor3 = C.btn2 })
+					end)
+					optBtn.MouseButton1Click:Connect(function()
+						if state.closing then
+							return
+						end
+						selectValue(opt, true)
+					end)
+				end
+			end
+			rebuildOptions(values)
+
+			header.MouseButton1Click:Connect(function()
+				if state.closing then
+					return
+				end
+				openedDrop = not openedDrop
+				list.Visible = openedDrop
+				arrow.Text = openedDrop and "▴" or "▾"
+			end)
+
+			local item = { Frame = holder }
+			function item:Get()
+				return current
+			end
+			function item:Set(v)
+				selectValue(v, true)
+				return self
+			end
+			function item:SetValues(newValues)
+				rebuildOptions(newValues)
+				return self
+			end
+			function item:SetTitle(str)
+				titleLabel.Text = tostring(str)
+				return self
+			end
+			function item:Destroy()
+				holder:Destroy()
+			end
+			return item
+		end
+
 		return obj
 	end
 
