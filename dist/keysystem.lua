@@ -354,20 +354,79 @@ function MainUI.new(options)
 		Name = "Main",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.new(0, math.floor(winW * 0.9), 0, math.floor(winH * 0.9)),
+		Size = UDim2.new(0, 120, 0, 120),
 		BackgroundColor3 = THEME.bg,
-		BackgroundTransparency = 0.25,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, gui)
 	bind(main, "BackgroundColor3", "bg")
 	local mainStroke = round(main, 14, THEME.stroke)
 	bind(mainStroke, "Color", "stroke")
-	TweenService:Create(
-		main,
-		TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-		{ Size = UDim2.new(0, winW, 0, winH), BackgroundTransparency = 0 }
-	):Play()
+
+	-- Smooth loading intro overlay matching KeySystem
+	local introOverlay = make("Frame", {
+		Name = "IntroOverlay",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = THEME.bg,
+		BorderSizePixel = 0,
+		ZIndex = 90,
+	}, main)
+	bind(introOverlay, "BackgroundColor3", "bg")
+	local spinRing = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, 42, 0, 42),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 91,
+	}, introOverlay)
+	local spinStroke = make("UIStroke", {
+		Color = THEME.accent,
+		Thickness = 3,
+		Transparency = 0,
+	}, spinRing)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, spinRing)
+	make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.65, 0.85),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, spinStroke)
+	bind(spinStroke, "Color", "accent")
+
+	task.spawn(function()
+		local t0 = os.clock()
+		local spinConn
+		spinConn = game:GetService("RunService").RenderStepped:Connect(function()
+			if not spinRing.Parent then
+				if spinConn then spinConn:Disconnect() end
+				return
+			end
+			spinRing.Rotation = ((os.clock() - t0) * 320) % 360
+		end)
+		task.wait(0.45)
+		TweenService:Create(
+			main,
+			TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			{ Size = UDim2.new(0, winW, 0, winH) }
+		):Play()
+		task.wait(0.35)
+		TweenService:Create(
+			introOverlay,
+			TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ BackgroundTransparency = 1 }
+		):Play()
+		TweenService:Create(
+			spinStroke,
+			TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Transparency = 1 }
+		):Play()
+		task.wait(0.32)
+		if spinConn then spinConn:Disconnect() end
+		if introOverlay.Parent then introOverlay:Destroy() end
+	end)
 
 	-- Soft ambient corner glows matching KeySystem 100%
 	local glowTop = make("ImageLabel", {
@@ -4249,7 +4308,7 @@ local GLOW = Images.GLOW
 local CLOSE_ICON = Images.CLOSE_ICON
 local MOON_ICON = Images.MOON_ICON
 
-local FINAL_W, FINAL_H = 460, 296
+local FINAL_W, FINAL_H = 460, 316
 
 local NOTIF_W, NOTIF_H = 300, 70
 local NOTIF_TRANSPARENCY = 0.28
@@ -5690,7 +5749,7 @@ function UI.new(options)
 	local fxLayer = frame(checkScreen, 0, 0, FINAL_W, FINAL_H)
 	fxLayer.ZIndex = 3
 
-	local checkText = text(checkScreen, "Correct Key!", 0, 156, FINAL_W, 22, 16, "text", Enum.TextXAlignment.Center)
+	local checkText = text(checkScreen, "Correct Key!", 0, 212, FINAL_W, 22, 16, "text", Enum.TextXAlignment.Center)
 	markBoldFont(checkText)
 	checkText.TextTransparency = 1
 
@@ -6055,7 +6114,7 @@ markTitleFont(hubTitle)
 
 	-- Avatar + "Welcome Back / <nome>!"
 	local avatar = make("ImageLabel", {
-		Position = UDim2.new(0, 22, 0, 214),
+		Position = UDim2.new(0, 22, 0, 248),
 		Size = UDim2.new(0, 32, 0, 32),
 		BackgroundColor3 = "input",
 		BorderSizePixel = 0,
@@ -6064,8 +6123,8 @@ markTitleFont(hubTitle)
 	}, left)
 	round(avatar, 16, "stroke")
 
-	text(left, "Welcome Back", 62, 215, 188, 14, 11, "muted")
-	local welcomeName = text(left, ((player and player.DisplayName) or "User") .. "!", 62, 229, 188, 16, 14, "text")
+	text(left, "Welcome Back", 62, 249, 188, 14, 11, "muted")
+	local welcomeName = text(left, ((player and player.DisplayName) or "User") .. "!", 62, 263, 188, 16, 14, "text")
 	markBoldFont(welcomeName)
 	welcomeName.TextTruncate = Enum.TextTruncate.AtEnd
 

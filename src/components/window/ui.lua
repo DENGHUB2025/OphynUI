@@ -20,7 +20,7 @@ local GLOW = Images.GLOW
 local CLOSE_ICON = Images.CLOSE_ICON
 local MOON_ICON = Images.MOON_ICON
 
-local FINAL_W, FINAL_H = 460, 296
+local FINAL_W, FINAL_H = 460, 316
 
 local NOTIF_W, NOTIF_H = 300, 70
 local NOTIF_TRANSPARENCY = 0.28
@@ -1461,7 +1461,7 @@ function UI.new(options)
 	local fxLayer = frame(checkScreen, 0, 0, FINAL_W, FINAL_H)
 	fxLayer.ZIndex = 3
 
-	local checkText = text(checkScreen, "Correct Key!", 0, 156, FINAL_W, 22, 16, "text", Enum.TextXAlignment.Center)
+	local checkText = text(checkScreen, "Correct Key!", 0, 212, FINAL_W, 22, 16, "text", Enum.TextXAlignment.Center)
 	markBoldFont(checkText)
 	checkText.TextTransparency = 1
 
@@ -1826,7 +1826,7 @@ markTitleFont(hubTitle)
 
 	-- Avatar + "Welcome Back / <nome>!"
 	local avatar = make("ImageLabel", {
-		Position = UDim2.new(0, 22, 0, 214),
+		Position = UDim2.new(0, 22, 0, 248),
 		Size = UDim2.new(0, 32, 0, 32),
 		BackgroundColor3 = "input",
 		BorderSizePixel = 0,
@@ -1835,8 +1835,8 @@ markTitleFont(hubTitle)
 	}, left)
 	round(avatar, 16, "stroke")
 
-	text(left, "Welcome Back", 62, 215, 188, 14, 11, "muted")
-	local welcomeName = text(left, ((player and player.DisplayName) or "User") .. "!", 62, 229, 188, 16, 14, "text")
+	text(left, "Welcome Back", 62, 249, 188, 14, 11, "muted")
+	local welcomeName = text(left, ((player and player.DisplayName) or "User") .. "!", 62, 263, 188, 16, 14, "text")
 	markBoldFont(welcomeName)
 	welcomeName.TextTruncate = Enum.TextTruncate.AtEnd
 
