@@ -1233,6 +1233,193 @@ function MainUI.new(options)
 			return obj
 		end
 
+		function tab:Section(title)
+			local wrap = make("Frame", {
+				Name = "Section",
+				Size = UDim2.new(1, 0, 0, 22),
+				BackgroundTransparency = 1,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			local lbl = make("TextLabel", {
+				Size = UDim2.new(0, 0, 1, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				Text = tostring(title or "Section"),
+				TextSize = 12,
+				TextColor3 = THEME.accent,
+				Font = Enum.Font.GothamBold,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}, wrap)
+			bind(lbl, "TextColor3", "accent")
+			local div = make("Frame", {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 0, 1, 0),
+				Size = UDim2.new(1, 0, 0, 1),
+				BackgroundColor3 = THEME.stroke,
+				BorderSizePixel = 0,
+			}, wrap)
+			bind(div, "BackgroundColor3", "stroke")
+			local obj = { Frame = wrap }
+			function obj:SetTitle(s) lbl.Text = tostring(s) return self end
+			function obj:Destroy() wrap:Destroy() end
+			return obj
+		end
+
+		function tab:Keybind(p)
+			p = type(p) == "table" and p or {}
+			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
+			local savedName = flag and cfg:Get(flag, nil) or nil
+			local currentKey = (savedName and Enum.KeyCode[savedName]) or p.Default or toggleKey
+			local listening = false
+
+			local row = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 40),
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(row, "BackgroundColor3", "card")
+			local st = round(row, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
+
+			local tLbl = make("TextLabel", {
+				Position = UDim2.new(0, 12, 0, 0),
+				Size = UDim2.new(0.6, 0, 1, 0),
+				BackgroundTransparency = 1,
+				Text = tostring(p.Title or "Keybind"),
+				TextSize = 13,
+				TextColor3 = THEME.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.GothamBold,
+			}, row)
+			bind(tLbl, "TextColor3", "text")
+
+			local keyBtn = make("TextButton", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.new(0, 96, 0, 26),
+				BackgroundColor3 = THEME.btn,
+				Text = currentKey.Name,
+				TextSize = 12,
+				TextColor3 = THEME.text,
+				Font = Enum.Font.GothamMedium,
+				AutoButtonColor = false,
+			}, row)
+			bind(keyBtn, "BackgroundColor3", "btn")
+			bind(keyBtn, "TextColor3", "text")
+			round(keyBtn, 6, THEME.stroke)
+
+			keyBtn.MouseButton1Click:Connect(function()
+				listening = true
+				keyBtn.Text = "Press key..."
+			end)
+
+			track(UserInputService.InputBegan:Connect(function(input, gp)
+				if listening and not gp and input.UserInputType == Enum.UserInputType.Keyboard then
+					listening = false
+					currentKey = input.KeyCode
+					keyBtn.Text = currentKey.Name
+					if flag then cfg:Set(flag, currentKey.Name) end
+					if p.IsToggleKey then
+						toggleKey = currentKey
+					end
+					if not unloaded and type(p.Callback) == "function" then
+						task.spawn(p.Callback, currentKey)
+					end
+				end
+			end))
+
+			local obj = { Frame = row }
+			function obj:Get() return currentKey end
+			function obj:Set(kc)
+				if typeof(kc) == "EnumItem" then
+					currentKey = kc
+					keyBtn.Text = kc.Name
+					if flag then cfg:Set(flag, kc.Name) end
+				end
+				return self
+			end
+			function obj:Destroy() row:Destroy() end
+			return obj
+		end
+
+		function tab:ColorPicker(p)
+			p = type(p) == "table" and p or {}
+			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
+			local saved = flag and cfg:Get(flag, nil) or nil
+			local color = typeof(p.Default) == "Color3" and p.Default or THEME.accent
+			if type(saved) == "table" and saved.r and saved.g and saved.b then
+				color = Color3.fromRGB(saved.r, saved.g, saved.b)
+			end
+			local SWATCHES = {
+				Color3.fromRGB(34, 197, 94),
+				Color3.fromRGB(14, 165, 233),
+				Color3.fromRGB(244, 63, 94),
+				Color3.fromRGB(245, 158, 11),
+				Color3.fromRGB(168, 85, 247),
+				Color3.fromRGB(244, 244, 245),
+			}
+			local idx = 1
+
+			local row = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 40),
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(row, "BackgroundColor3", "card")
+			local st = round(row, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
+
+			local tLbl = make("TextLabel", {
+				Position = UDim2.new(0, 12, 0, 0),
+				Size = UDim2.new(0.65, 0, 1, 0),
+				BackgroundTransparency = 1,
+				Text = tostring(p.Title or "Color"),
+				TextSize = 13,
+				TextColor3 = THEME.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.GothamBold,
+			}, row)
+			bind(tLbl, "TextColor3", "text")
+
+			local swatch = make("TextButton", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.new(0, 48, 0, 24),
+				BackgroundColor3 = color,
+				Text = "",
+				AutoButtonColor = false,
+			}, row)
+			round(swatch, 6, THEME.stroke)
+
+			local function applyColor(c)
+				color = c
+				swatch.BackgroundColor3 = color
+				if flag then
+					cfg:Set(flag, {
+						r = math.floor(c.R * 255 + 0.5),
+						g = math.floor(c.G * 255 + 0.5),
+						b = math.floor(c.B * 255 + 0.5),
+					})
+				end
+				if not unloaded and type(p.Callback) == "function" then
+					task.spawn(p.Callback, color)
+				end
+			end
+
+			swatch.MouseButton1Click:Connect(function()
+				idx = (idx % #SWATCHES) + 1
+				applyColor(SWATCHES[idx])
+			end)
+
+			local obj = { Frame = row }
+			function obj:Get() return color end
+			function obj:Set(c) if typeof(c) == "Color3" then applyColor(c) end return self end
+			function obj:Destroy() row:Destroy() end
+			return obj
+		end
+
 		return tab
 	end
 
