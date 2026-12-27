@@ -1,5 +1,8 @@
 
 local Lucide = import("utilities/lucide")
+local Config = import("utilities/config")
+local UserInputService = game:GetService("UserInputService")
+local defaultCfg = Config.new("OphynUI")
 
 local DEFAULT_IMAGE_SIZE = 40
 
@@ -1109,7 +1112,9 @@ function Pages.new(ctx)
 
 		function obj:Toggle(p)
 			p = type(p) == "table" and p or {}
-			local value = p.Default == true or p.Value == true
+			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
+			local saved = flag and defaultCfg:Get(flag, nil) or nil
+			local value = saved ~= nil and (saved == true) or (p.Default == true or p.Value == true)
 			local callback = type(p.Callback) == "function" and p.Callback or nil
 
 			local row = make("TextButton", {
@@ -1200,6 +1205,9 @@ function Pages.new(ctx)
 
 			local function setState(v, fire)
 				value = v == true
+				if flag then
+					defaultCfg:Set(flag, value)
+				end
 				render()
 				if fire and callback then
 					task.spawn(function()
@@ -1244,7 +1252,11 @@ function Pages.new(ctx)
 		function obj:Dropdown(p)
 			p = type(p) == "table" and p or {}
 			local values = type(p.Values) == "table" and p.Values or {}
-			local current = p.Default
+			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
+			local current = flag and defaultCfg:Get(flag, nil) or nil
+			if current == nil then
+				current = p.Default
+			end
 			if current == nil and #values > 0 then
 				current = values[1]
 			end
@@ -1338,6 +1350,9 @@ function Pages.new(ctx)
 
 			local function selectValue(v, fire)
 				current = v
+				if flag then
+					defaultCfg:Set(flag, current)
+				end
 				valueLabel.Text = v ~= nil and tostring(v) or "None"
 				openedDrop = false
 				list.Visible = false
@@ -1409,6 +1424,271 @@ function Pages.new(ctx)
 			end
 			function item:SetValues(newValues)
 				rebuildOptions(newValues)
+				return self
+			end
+			function item:SetTitle(str)
+				titleLabel.Text = tostring(str)
+				return self
+			end
+			function item:Destroy()
+				holder:Destroy()
+			end
+			return item
+		end
+
+		function obj:Button(p)
+			p = type(p) == "table" and p or { Title = p }
+			local callback = type(p.Callback) == "function" and p.Callback or nil
+			local btn = make("TextButton", {
+				Name = "Button",
+				Size = UDim2.new(1, 0, 0, 34),
+				BackgroundColor3 = "card",
+				BackgroundTransparency = 0,
+				BorderSizePixel = 0,
+				AutoButtonColor = false,
+				Text = p.Title ~= nil and tostring(p.Title) or "Button",
+				TextSize = 13,
+				TextColor3 = "text",
+				FontFace = FONT_BOLD,
+				LayoutOrder = nextOrder(),
+			}, tab.scroll)
+			round(btn, 8, "stroke")
+			btn.MouseEnter:Connect(function()
+				tween(btn, 0.12, { BackgroundColor3 = C.btn2Hover })
+			end)
+			btn.MouseLeave:Connect(function()
+				tween(btn, 0.12, { BackgroundColor3 = C.card })
+			end)
+			btn.MouseButton1Click:Connect(function()
+				if state.closing or not callback then
+					return
+				end
+				task.spawn(function()
+					local ok, err = pcall(callback)
+					if not ok then
+						warn("[Ophyn] Button callback error: " .. tostring(err))
+					end
+				end)
+			end)
+			local item = { Frame = btn }
+			function item:SetTitle(str)
+				btn.Text = tostring(str)
+				return self
+			end
+			function item:Destroy()
+				btn:Destroy()
+			end
+			return item
+		end
+
+		function obj:Slider(p)
+			p = type(p) == "table" and p or {}
+			local minV = tonumber(p.Min) or 0
+			local maxV = tonumber(p.Max) or 100
+			local step = tonumber(p.Step) or 1
+			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
+			local saved = flag and tonumber(defaultCfg:Get(flag, nil)) or nil
+			local value = math.clamp(saved or tonumber(p.Default) or minV, minV, maxV)
+			local callback = type(p.Callback) == "function" and p.Callback or nil
+
+			local holder = make("Frame", {
+				Name = "Slider",
+				Size = UDim2.new(1, 0, 0, 52),
+				BackgroundColor3 = "card",
+				BackgroundTransparency = 0,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, tab.scroll)
+			round(holder, 8, "stroke")
+			make("UIPadding", {
+				PaddingTop = UDim.new(0, 8),
+				PaddingBottom = UDim.new(0, 8),
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}, holder)
+
+			local titleLabel = make("TextLabel", {
+				Size = UDim2.new(0.7, 0, 0, 16),
+				BackgroundTransparency = 1,
+				Text = p.Title ~= nil and tostring(p.Title) or "Slider",
+				TextSize = 13,
+				TextColor3 = "text",
+				TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = FONT_BOLD,
+			}, holder)
+
+			local valLabel = make("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, 0, 0, 0),
+				Size = UDim2.new(0.3, 0, 0, 16),
+				BackgroundTransparency = 1,
+				Text = tostring(value),
+				TextSize = 12,
+				TextColor3 = "muted",
+				TextXAlignment = Enum.TextXAlignment.Right,
+				FontFace = FONT,
+			}, holder)
+
+			local bar = make("Frame", {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 0, 1, -2),
+				Size = UDim2.new(1, 0, 0, 8),
+				BackgroundColor3 = "btn2",
+				BorderSizePixel = 0,
+				Active = true,
+			}, holder)
+			round(bar, 4)
+
+			local fill = make("Frame", {
+				Size = UDim2.new(maxV > minV and (value - minV) / (maxV - minV) or 0, 0, 1, 0),
+				BackgroundColor3 = "accent",
+				BorderSizePixel = 0,
+			}, bar)
+			round(fill, 4)
+
+			local dragging = false
+			local function applyValue(v, fire, saveNow)
+				local snapped = math.floor(((v - minV) / step) + 0.5) * step + minV
+				value = math.clamp(snapped, minV, maxV)
+				valLabel.Text = tostring(value)
+				local pct = maxV > minV and (value - minV) / (maxV - minV) or 0
+				fill.Size = UDim2.new(pct, 0, 1, 0)
+				if saveNow and flag then
+					defaultCfg:Set(flag, value)
+				end
+				if fire and callback then
+					task.spawn(function()
+						local ok, err = pcall(callback, value)
+						if not ok then
+							warn("[Ophyn] Slider callback error: " .. tostring(err))
+						end
+					end)
+				end
+			end
+
+			local function updateFromX(x, saveNow)
+				local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+				applyValue(minV + rel * (maxV - minV), true, saveNow)
+			end
+
+			bar.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragging = true
+					updateFromX(input.Position.X, false)
+				end
+			end)
+			local sMove = UserInputService.InputChanged:Connect(function(input)
+				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					updateFromX(input.Position.X, false)
+				end
+			end)
+			local sEnd = UserInputService.InputEnded:Connect(function(input)
+				if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+					dragging = false
+					if flag then
+						defaultCfg:Set(flag, value)
+					end
+				end
+			end)
+			holder.Destroying:Connect(function()
+				sMove:Disconnect()
+				sEnd:Disconnect()
+			end)
+
+			local item = { Frame = holder }
+			function item:Get()
+				return value
+			end
+			function item:Set(v)
+				applyValue(tonumber(v) or value, true, true)
+				return self
+			end
+			function item:SetTitle(str)
+				titleLabel.Text = tostring(str)
+				return self
+			end
+			function item:Destroy()
+				holder:Destroy()
+			end
+			return item
+		end
+
+		function obj:Textbox(p)
+			p = type(p) == "table" and p or {}
+			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
+			local saved = flag and defaultCfg:Get(flag, nil) or nil
+			local value = saved ~= nil and tostring(saved) or tostring(p.Default or "")
+			local callback = type(p.Callback) == "function" and p.Callback or nil
+
+			local holder = make("Frame", {
+				Name = "Textbox",
+				Size = UDim2.new(1, 0, 0, 56),
+				BackgroundColor3 = "card",
+				BackgroundTransparency = 0,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, tab.scroll)
+			round(holder, 8, "stroke")
+			make("UIPadding", {
+				PaddingTop = UDim.new(0, 7),
+				PaddingBottom = UDim.new(0, 7),
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}, holder)
+
+			local titleLabel = make("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 16),
+				BackgroundTransparency = 1,
+				Text = p.Title ~= nil and tostring(p.Title) or "Input",
+				TextSize = 13,
+				TextColor3 = "text",
+				TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = FONT_BOLD,
+			}, holder)
+
+			local box = make("TextBox", {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 0, 1, 0),
+				Size = UDim2.new(1, 0, 0, 24),
+				BackgroundColor3 = "btn2",
+				BorderSizePixel = 0,
+				Text = value,
+				PlaceholderText = tostring(p.Placeholder or "Type here..."),
+				TextSize = 12,
+				TextColor3 = "text",
+				PlaceholderColor3 = Color3.fromRGB(140, 140, 150),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = FONT,
+				ClearTextOnFocus = false,
+			}, holder)
+			round(box, 6, "stroke")
+			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, box)
+
+			box.FocusLost:Connect(function(enterPressed)
+				value = box.Text
+				if flag then
+					defaultCfg:Set(flag, value)
+				end
+				if callback then
+					task.spawn(function()
+						local ok, err = pcall(callback, value, enterPressed)
+						if not ok then
+							warn("[Ophyn] Textbox callback error: " .. tostring(err))
+						end
+					end)
+				end
+			end)
+
+			local item = { Frame = holder }
+			function item:Get()
+				return value
+			end
+			function item:Set(str)
+				value = tostring(str)
+				box.Text = value
+				if flag then
+					defaultCfg:Set(flag, value)
+				end
 				return self
 			end
 			function item:SetTitle(str)

@@ -1,13 +1,43 @@
-![Image Alt](https://raw.githubusercontent.com/snowdevlol/main/refs/heads/main/37%20Sem%20T%C3%ADtulo_20260921012405.png)
+# OphynUI
 
-[![Ophyn Key System UI](https://uibin.orqan.xyz/api/card?id=f7cc341d-d909-4ce2-9d4c-4927805aa342&theme=green)](https://uibin.orqan.xyz/library/f7cc341d-d909-4ce2-9d4c-4927805aa342)
+Roblox Key System + Hub UI Library (forked from [snowdevlol/OphynUI](https://github.com/snowdevlol/OphynUI)).
 
-> [!WARNING]
-> All credit for this UI goes to its respective owners; I don't deserve to receive any.
->
-> This UI was (almost) entirely built using Vibecoding, so don't expect too much.
-> 
+## Features
+- Key System (Keyless, Panda, Platoboost, Junkie, LuaProtect)
+- Draggable topbar window (mouse & touch)
+- Toggle UI visibility keybind (default `RightShift`, configurable via `options.Keybind`)
+- Tabs, Sections, `Label`, `Paragraph`, `Button`, `Toggle`, `Dropdown`, `Slider`, `Textbox`
+- Per-account Auto-Save & Auto-Load JSON config (`OphynUI/configs/<UserId>.json`)
 
-### Links
-- [Documentation](https://ophyn.space)
-- Currently has no Discord Server :(
+## Quick Start
+```lua
+local KeySystem = loadstring(game:HttpGet("https://raw.githubusercontent.com/DENGHUB2025/OphynUI/main/dist/main.lua"))()
+
+local win = KeySystem.new({
+    Title = "My Hub",
+    Description = "Key System + Menu",
+    Keybind = Enum.KeyCode.RightShift,
+    Keyless = { enabled = true, showcard = true },
+    Callback = function(key)
+        print("Passed:", key)
+    end,
+})
+
+local tab = win:Tab({ Title = "Main" })
+local status = tab:Label({ Text = "Status: Idle" })
+local info = tab:Paragraph({ Title = "Live Stats", Desc = "Ready" })
+
+tab:Button({ Title = "Test Action", Callback = function() print("Clicked") end })
+tab:Toggle({ Title = "Auto Farm", Default = false, Callback = function(v) status:SetText("Auto Farm: " .. tostring(v)) end })
+tab:Dropdown({ Title = "Mode", Values = { "Fast", "Safe" }, Default = "Safe", Callback = function(v) print(v) end })
+tab:Slider({ Title = "Speed", Min = 16, Max = 100, Default = 16, Callback = function(v) print(v) end })
+tab:Textbox({ Title = "Note", Placeholder = "Type...", Callback = function(v) print(v) end })
+```
+
+## Build
+```bash
+python build.py
+```
+
+## License
+MIT (see [LICENSE](LICENSE)).

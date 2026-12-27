@@ -3096,7 +3096,7 @@ markTitleFont(hubTitle)
 	-- Window dragging (top bar / mouse & touch)
 	do
 		local dragging = false
-		local dragInput, dragStart, startPos
+		local dragStart, startPos
 		local dragHandle = make("Frame", {
 			Name = "DragHandle",
 			Position = UDim2.new(0, 0, 0, 0),
@@ -3104,10 +3104,10 @@ markTitleFont(hubTitle)
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Active = true,
-			ZIndex = 2,
-		}, content)
+			ZIndex = 10,
+		}, main)
 
-		dragHandle.InputBegan:Connect(function(input)
+		local function beginDrag(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				if not state.ready or state.closing then
 					return
@@ -3117,14 +3117,23 @@ markTitleFont(hubTitle)
 				dragStart = input.Position
 				startPos = main.Position
 			end
-		end)
-		dragHandle.InputChanged:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-				dragInput = input
+		end
+
+		dragHandle.InputBegan:Connect(beginDrag)
+		main.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				local relY = input.Position.Y - main.AbsolutePosition.Y
+				if relY >= 0 and relY <= 48 then
+					beginDrag(input)
+				end
 			end
 		end)
+
 		local winDragMove = UserInputService.InputChanged:Connect(function(input)
-			if dragging and input == dragInput then
+			if not dragging then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 				local delta = input.Position - dragStart
 				main.Position = UDim2.new(
 					startPos.X.Scale,
@@ -3139,9 +3148,22 @@ markTitleFont(hubTitle)
 				dragging = false
 			end
 		end)
+
+		-- Minimize / Hide toggle keybind (default RightShift)
+		local toggleKey = options.Keybind or Enum.KeyCode.RightShift
+		local keyConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if gameProcessed or state.closing then
+				return
+			end
+			if input.KeyCode == toggleKey then
+				main.Visible = not main.Visible
+			end
+		end)
+
 		root.Destroying:Connect(function()
 			winDragMove:Disconnect()
 			winDragEnd:Disconnect()
+			keyConn:Disconnect()
 		end)
 	end
 
