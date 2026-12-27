@@ -692,6 +692,139 @@ function MainUI.new(options)
 		return fabEnabled
 	end
 
+	function window:SetVisible(v)
+		main.Visible = v == true
+		updateFabVisibility()
+		return self
+	end
+
+	function window:IsVisible()
+		return main.Visible
+	end
+
+	function window:Toggle()
+		return self:SetVisible(not main.Visible)
+	end
+
+	function window:SetTitle(s)
+		titleLbl.Text = tostring(s or "")
+		return self
+	end
+
+	function window:SetSubtitle(s)
+		if subLbl then
+			subLbl.Text = tostring(s or "")
+		end
+		return self
+	end
+
+	function window:GetTheme()
+		return PRESETS[themeIndex] and PRESETS[themeIndex].name or ""
+	end
+
+	function window:SetTheme(name)
+		local target = tostring(name or ""):lower()
+		for idx, p in ipairs(PRESETS) do
+			if p.name:lower() == target then
+				themeIndex = idx
+				applyTheme(p)
+				return true
+			end
+		end
+		return false
+	end
+
+	function window:Dialog(opts)
+		opts = type(opts) == "table" and opts or {}
+		local overlay = make("Frame", {
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			ZIndex = 90,
+		}, main)
+		local box = make("Frame", {
+			Size = UDim2.new(0, 320, 0, 150),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			BackgroundColor3 = THEME.card,
+			BorderSizePixel = 0,
+			ZIndex = 91,
+		}, overlay)
+		round(box, 10, THEME.stroke)
+		bind(box, "BackgroundColor3", "card")
+
+		make("TextLabel", {
+			Size = UDim2.new(1, -28, 0, 26),
+			Position = UDim2.new(0, 14, 0, 14),
+			BackgroundTransparency = 1,
+			Text = tostring(opts.Title or "Confirm"),
+			TextSize = 15,
+			TextColor3 = THEME.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 92,
+		}, box)
+
+		make("TextLabel", {
+			Size = UDim2.new(1, -28, 0, 52),
+			Position = UDim2.new(0, 14, 0, 42),
+			BackgroundTransparency = 1,
+			Text = tostring(opts.Desc or "Are you sure?"),
+			TextSize = 12,
+			TextColor3 = THEME.muted,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Font = Enum.Font.Gotham,
+			ZIndex = 92,
+		}, box)
+
+		local cancelBtn = make("TextButton", {
+			Size = UDim2.new(0, 138, 0, 32),
+			Position = UDim2.new(0, 14, 1, -46),
+			BackgroundColor3 = THEME.btn,
+			Text = tostring(opts.CancelText or "Cancel"),
+			TextSize = 13,
+			TextColor3 = THEME.text,
+			Font = Enum.Font.GothamMedium,
+			AutoButtonColor = false,
+			ZIndex = 92,
+		}, box)
+		round(cancelBtn, 7)
+
+		local confirmBtn = make("TextButton", {
+			Size = UDim2.new(0, 138, 0, 32),
+			Position = UDim2.new(1, -152, 1, -46),
+			BackgroundColor3 = THEME.accent,
+			Text = tostring(opts.ConfirmText or "Confirm"),
+			TextSize = 13,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
+			Font = Enum.Font.GothamBold,
+			AutoButtonColor = false,
+			ZIndex = 92,
+		}, box)
+		round(confirmBtn, 7)
+
+		local closed = false
+		local function close()
+			if closed then return end
+			closed = true
+			if overlay and overlay.Parent then overlay:Destroy() end
+		end
+
+		cancelBtn.MouseButton1Click:Connect(function()
+			close()
+			if type(opts.OnCancel) == "function" then pcall(opts.OnCancel) end
+		end)
+		confirmBtn.MouseButton1Click:Connect(function()
+			close()
+			if type(opts.OnConfirm) == "function" then pcall(opts.OnConfirm) end
+		end)
+
+		return { Close = close, Frame = overlay }
+	end
+
 	function window:Unload()
 		if unloaded then
 			return
@@ -773,9 +906,20 @@ function MainUI.new(options)
 		end
 
 		btn.MouseButton1Click:Connect(select)
-		table.insert(tabs, { btn = btn, scroll = scroll })
+		local tabEntry = { btn = btn, scroll = scroll, title = tostring(props.Title or ("Tab " .. order)), select = select }
+		table.insert(tabs, tabEntry)
 		if #tabs == 1 then
 			select()
+		end
+
+		function window:SelectTab(tabOrTitle)
+			for _, t in ipairs(tabs) do
+				if t == tabOrTitle or t.title:lower() == tostring(tabOrTitle):lower() then
+					t.select()
+					return true
+				end
+			end
+			return false
 		end
 
 		local tab = {}
@@ -798,6 +942,7 @@ function MainUI.new(options)
 			local obj = { Frame = lbl }
 			function obj:SetText(s) lbl.Text = tostring(s) return self end
 			obj.Set = obj.SetText
+			function obj:SetVisible(v) lbl.Visible = v == true return self end
 			function obj:Destroy() lbl:Destroy() end
 			return obj
 		end
@@ -846,6 +991,7 @@ function MainUI.new(options)
 			local obj = { Frame = card }
 			function obj:SetTitle(s) tLbl.Text = tostring(s) return self end
 			function obj:SetDesc(s) dLbl.Text = tostring(s) return self end
+			function obj:SetVisible(v) card.Visible = v == true return self end
 			function obj:Destroy() card:Destroy() end
 			return obj
 		end
@@ -875,6 +1021,7 @@ function MainUI.new(options)
 			end)
 			local obj = { Frame = btnEl }
 			function obj:SetTitle(s) btnEl.Text = tostring(s) return self end
+			function obj:SetVisible(v) btnEl.Visible = v == true return self end
 			function obj:Destroy() btnEl:Destroy() end
 			return obj
 		end
@@ -938,6 +1085,7 @@ function MainUI.new(options)
 			local obj = { Frame = row }
 			function obj:Get() return val end
 			function obj:Set(v) apply(v, true) return self end
+			function obj:SetVisible(v) row.Visible = v == true return self end
 			function obj:Destroy() row:Destroy() end
 			return obj
 		end
@@ -1217,6 +1365,12 @@ function MainUI.new(options)
 				rebuild(opts)
 				return self
 			end
+			function obj:SetVisible(v)
+				local vis = v == true
+				holder.Visible = vis
+				if not vis then popup.Visible = false end
+				return self
+			end
 			function obj:Destroy()
 				popup:Destroy()
 				holder:Destroy()
@@ -1340,6 +1494,7 @@ function MainUI.new(options)
 			local obj = { Frame = holder }
 			function obj:Get() return val end
 			function obj:Set(v) applyV(tonumber(v) or val, true, true) return self end
+			function obj:SetVisible(v) holder.Visible = v == true return self end
 			function obj:Destroy() holder:Destroy() end
 			return obj
 		end
@@ -1402,6 +1557,7 @@ function MainUI.new(options)
 			local obj = { Frame = holder }
 			function obj:Get() return val end
 			function obj:Set(s) val = tostring(s) box.Text = val if flag then cfg:Set(flag, val) end return self end
+			function obj:SetVisible(v) holder.Visible = v == true return self end
 			function obj:Destroy() holder:Destroy() end
 			return obj
 		end
@@ -1434,6 +1590,7 @@ function MainUI.new(options)
 			bind(div, "BackgroundColor3", "stroke")
 			local obj = { Frame = wrap }
 			function obj:SetTitle(s) lbl.Text = tostring(s) return self end
+			function obj:SetVisible(v) wrap.Visible = v == true return self end
 			function obj:Destroy() wrap:Destroy() end
 			return obj
 		end
@@ -1512,6 +1669,7 @@ function MainUI.new(options)
 				end
 				return self
 			end
+			function obj:SetVisible(v) row.Visible = v == true return self end
 			function obj:Destroy() row:Destroy() end
 			return obj
 		end
@@ -1786,6 +1944,12 @@ function MainUI.new(options)
 			local obj = { Frame = row, Popup = cpPop }
 			function obj:Get() return color end
 			function obj:Set(c) if typeof(c) == "Color3" then applyColor(c) end return self end
+			function obj:SetVisible(v)
+				local vis = v == true
+				row.Visible = vis
+				if not vis then cpPop.Visible = false end
+				return self
+			end
 			function obj:Destroy() cpPop:Destroy() row:Destroy() end
 			return obj
 		end
@@ -1865,8 +2029,255 @@ function MainUI.new(options)
 				arr.Text = isOpen and "v" or ">"
 				return self
 			end
+			function grp:SetVisible(v) card.Visible = v == true return self end
 			function grp:Destroy() card:Destroy() end
 			return grp
+		end
+
+		function tab:Divider()
+			local line = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 1),
+				BackgroundColor3 = THEME.stroke,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(line, "BackgroundColor3", "stroke")
+			local obj = { Frame = line }
+			function obj:SetVisible(v) line.Visible = v == true return self end
+			function obj:Destroy() line:Destroy() end
+			return obj
+		end
+
+		function tab:ProgressBar(p)
+			p = type(p) == "table" and p or { Title = p }
+			local maxVal = tonumber(p.Max) or 100
+			if maxVal <= 0 then maxVal = 100 end
+			local curVal = math.clamp(tonumber(p.Default or p.Value) or 0, 0, maxVal)
+
+			local card = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 44),
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(card, "BackgroundColor3", "card")
+			round(card, 8, THEME.stroke)
+
+			local tLbl = make("TextLabel", {
+				Size = UDim2.new(1, -66, 0, 18),
+				Position = UDim2.new(0, 12, 0, 6),
+				BackgroundTransparency = 1,
+				Text = tostring(p.Title or "Progress"),
+				TextSize = 12,
+				TextColor3 = THEME.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.GothamMedium,
+			}, card)
+			bind(tLbl, "TextColor3", "text")
+
+			local vLbl = make("TextLabel", {
+				Size = UDim2.new(0, 50, 0, 18),
+				Position = UDim2.new(1, -62, 0, 6),
+				BackgroundTransparency = 1,
+				Text = math.floor((curVal / maxVal) * 100 + 0.5) .. "%",
+				TextSize = 12,
+				TextColor3 = THEME.muted,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Font = Enum.Font.GothamMedium,
+			}, card)
+			bind(vLbl, "TextColor3", "muted")
+
+			local track = make("Frame", {
+				Size = UDim2.new(1, -24, 0, 8),
+				Position = UDim2.new(0, 12, 0, 28),
+				BackgroundColor3 = THEME.btn,
+				BorderSizePixel = 0,
+			}, card)
+			bind(track, "BackgroundColor3", "btn")
+			round(track, 4)
+
+			local fill = make("Frame", {
+				Size = UDim2.new(curVal / maxVal, 0, 1, 0),
+				BackgroundColor3 = THEME.accent,
+				BorderSizePixel = 0,
+			}, track)
+			bind(fill, "BackgroundColor3", "accent")
+			round(fill, 4)
+
+			local obj = { Frame = card }
+			function obj:Get() return curVal end
+			function obj:Set(v)
+				curVal = math.clamp(tonumber(v) or curVal, 0, maxVal)
+				local ratio = curVal / maxVal
+				tween(fill, 0.15, { Size = UDim2.new(ratio, 0, 1, 0) })
+				vLbl.Text = math.floor(ratio * 100 + 0.5) .. "%"
+				return self
+			end
+			function obj:SetTitle(s) tLbl.Text = tostring(s or "") return self end
+			function obj:SetVisible(v) card.Visible = v == true return self end
+			function obj:SetVisible(v) card.Visible = v == true return self end
+			function obj:Destroy() card:Destroy() end
+			return obj
+		end
+
+		function tab:StatCard(p)
+			p = type(p) == "table" and p or { Title = p }
+			local card = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 52),
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(card, "BackgroundColor3", "card")
+			round(card, 8, THEME.stroke)
+
+			local tLbl = make("TextLabel", {
+				Size = UDim2.new(1, -24, 0, 16),
+				Position = UDim2.new(0, 12, 0, 8),
+				BackgroundTransparency = 1,
+				Text = tostring(p.Title or "Stat"),
+				TextSize = 11,
+				TextColor3 = THEME.muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.Gotham,
+			}, card)
+			bind(tLbl, "TextColor3", "muted")
+
+			local vLbl = make("TextLabel", {
+				Size = UDim2.new(1, -24, 0, 22),
+				Position = UDim2.new(0, 12, 0, 24),
+				BackgroundTransparency = 1,
+				Text = tostring(p.Value or "0"),
+				TextSize = 16,
+				TextColor3 = THEME.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.GothamBold,
+			}, card)
+			bind(vLbl, "TextColor3", "text")
+
+			local obj = { Frame = card }
+			function obj:SetValue(v) vLbl.Text = tostring(v or "") return self end
+			function obj:SetTitle(s) tLbl.Text = tostring(s or "") return self end
+			function obj:SetVisible(v) card.Visible = v == true return self end
+			function obj:SetVisible(v) card.Visible = v == true return self end
+			function obj:Destroy() card:Destroy() end
+			return obj
+		end
+
+		function tab:Image(p)
+			p = type(p) == "table" and p or { Image = p }
+			local h = math.max(tonumber(p.Height) or 100, 24)
+			local card = make("Frame", {
+				Size = UDim2.new(1, 0, 0, h + (p.Title and 24 or 0)),
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(card, "BackgroundColor3", "card")
+			round(card, 8, THEME.stroke)
+
+			local tLbl
+			if p.Title then
+				tLbl = make("TextLabel", {
+					Size = UDim2.new(1, -20, 0, 18),
+					Position = UDim2.new(0, 10, 0, 4),
+					BackgroundTransparency = 1,
+					Text = tostring(p.Title),
+					TextSize = 12,
+					TextColor3 = THEME.text,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					Font = Enum.Font.GothamMedium,
+				}, card)
+				bind(tLbl, "TextColor3", "text")
+			end
+
+			local img = make("ImageLabel", {
+				Size = UDim2.new(1, -12, 0, h - 8),
+				Position = UDim2.new(0, 6, 0, p.Title and 24 or 4),
+				BackgroundTransparency = 1,
+				Image = tostring(p.Image or ""),
+				ScaleType = p.ScaleType or Enum.ScaleType.Fit,
+			}, card)
+			round(img, 6)
+
+			local obj = { Frame = card, ImageLabel = img }
+			function obj:SetImage(id) img.Image = tostring(id or "") return self end
+			function obj:SetTitle(s) if tLbl then tLbl.Text = tostring(s or "") end return self end
+			function obj:SetVisible(v) card.Visible = v == true return self end
+			function obj:SetVisible(v) card.Visible = v == true return self end
+			function obj:Destroy() card:Destroy() end
+			return obj
+		end
+
+		function tab:Search(p)
+			p = type(p) == "table" and p or { Placeholder = p }
+			local box = make("TextBox", {
+				Size = UDim2.new(1, 0, 0, 32),
+				BackgroundColor3 = THEME.btn,
+				Text = "",
+				PlaceholderText = tostring(p.Placeholder or "Search..."),
+				PlaceholderColor3 = THEME.muted,
+				TextSize = 13,
+				TextColor3 = THEME.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ClearTextOnFocus = false,
+				Font = Enum.Font.Gotham,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(box, "BackgroundColor3", "btn")
+			bind(box, "TextColor3", "text")
+			round(box, 7, THEME.stroke)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, box)
+
+			box:GetPropertyChangedSignal("Text"):Connect(function()
+				local q = box.Text:lower()
+				for _, child in ipairs(scroll:GetChildren()) do
+					if child:IsA("GuiObject") and child ~= box then
+						if q == "" then
+							child.Visible = true
+						else
+							local hit = false
+							if (child:IsA("TextLabel") or child:IsA("TextButton") or child:IsA("TextBox")) and child.Text:lower():find(q, 1, true) then
+								hit = true
+							else
+								for _, desc in ipairs(child:GetDescendants()) do
+									if (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Text:lower():find(q, 1, true) then
+										hit = true
+										break
+									end
+								end
+							end
+							child.Visible = hit
+						end
+					end
+				end
+			end)
+
+			local obj = { Frame = box }
+			function obj:SetVisible(v) box.Visible = v == true return self end
+			function obj:Destroy() box:Destroy() end
+			return obj
+		end
+
+		function tab:Clear()
+			for _, child in ipairs(scroll:GetChildren()) do
+				if child:IsA("GuiObject") then
+					child:Destroy()
+				end
+			end
+			elemOrder = 0
+			return self
+		end
+
+		function tab:Destroy()
+			for i, t in ipairs(tabs) do
+				if t == tabEntry then
+					table.remove(tabs, i)
+					break
+				end
+			end
+			if btn and btn.Parent then btn:Destroy() end
+			if scroll and scroll.Parent then scroll:Destroy() end
 		end
 
 		return tab

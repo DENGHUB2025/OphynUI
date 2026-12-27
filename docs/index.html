@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OphynUI Docs</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-sidebar: #0e1422;
+      --bg-card: #131b2e;
+      --bg-code: #0a0f1c;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --blue: #0ea5e9;
+      --danger: #f43f5e;
+      --radius: 10px;
+      --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+      --sans: 'Segoe UI Variable', 'Segoe UI', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    #search {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-code);
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    #search:focus { border-color: var(--accent); }
+    nav a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+      transition: 140ms;
+    }
+    nav a:hover, nav a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .nav-group {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      padding: 12px 10px 4px;
+    }
+    main {
+      flex: 1;
+      max-width: 960px;
+      padding: 36px 40px 80px;
+      margin: 0 auto;
+    }
+    section { margin-bottom: 48px; }
+    h2 {
+      font-size: 24px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 { font-size: 17px; margin: 20px 0 8px; color: #e2e8f0; }
+    p { color: var(--muted); margin-bottom: 12px; font-size: 14.5px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 20px;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: rgba(255,255,255,0.03); color: #cbd5e1; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: var(--mono);
+      background: rgba(148, 163, 184, 0.12);
+      padding: 2px 5px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
+    .code-wrap {
+      position: relative;
+      margin: 12px 0 18px;
+    }
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--bg-card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-new { background: var(--accent-soft); color: var(--accent); }
+    .badge-old { background: rgba(148,163,184,0.14); color: var(--muted); }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-weight: 700; color: var(--text); margin-bottom: 4px; font-size: 14.5px; }
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      aside { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 24px 18px 60px; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <div class="brand-icon">O</div>
+      <div>
+        <h1>OphynUI</h1>
+        <span>Documentation</span>
+      </div>
+    </div>
+    <input id="search" type="text" placeholder="ค้นหา API / Component..." />
+    <nav id="nav">
+      <div class="nav-group">เริ่มต้น</div>
+      <a href="#overview">ภาพรวม (Overview)</a>
+      <a href="#comparison">เปรียบเทียบกับต้นฉบับ</a>
+      <a href="#quickstart">Quick Start</a>
+      <div class="nav-group">API Reference</div>
+      <a href="#window">Window API</a>
+      <a href="#components">Tab &amp; Components</a>
+      <a href="#config">Config Manager</a>
+      <a href="#themes">Themes &amp; Build</a>
+    </nav>
+  </aside>
+
+  <main>
+    <section id="overview">
+      <h2>ภาพรวม (Overview)</h2>
+      <p>OphynUI คือ Roblox <strong>Key System</strong> + <strong>Main Hub UI</strong> Library (fork &amp; ขยายต่อจาก <code>snowdevlol/OphynUI</code>)</p>
+      <table>
+        <thead><tr><th>Bundle</th><th>Entry</th><th>หน้าที่</th></tr></thead>
+        <tbody>
+          <tr><td><code>dist/keysystem.lua</code></td><td><code>src/components/window/ui.lua</code></td><td>Key System UI ขนาดล็อก <code>460×260</code> (draggable topbar, no arrows, no resize)</td></tr>
+          <tr><td><code>dist/main.lua</code></td><td><code>src/components/window/main_ui.lua</code></td><td>Main Hub Panel UI แบบ standalone (theme sync, resize, unload, auto-save, components เพิ่มเติม)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="comparison">
+      <h2>เปรียบเทียบกับต้นฉบับ</h2>
+      <table>
+        <thead><tr><th>ฟีเจอร์ / Component</th><th>ต้นฉบับ</th><th>เวอร์ชันนี้</th></tr></thead>
+        <tbody>
+          <tr><td>Key System UI (<code>460×260</code>)</td><td>มี</td><td>มี (ล็อก layout, ลาก topbar ได้)</td></tr>
+          <tr><td>Standalone Main Hub UI (<code>dist/main.lua</code>)</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span></td></tr>
+          <tr><td>Theme Sync (<code>__OphynTheme</code>) + Live Moon Switcher</td><td>พื้นฐาน</td><td><span class="badge badge-new">อัปเกรด</span> Auto-sync + auto-save ต่อ account</td></tr>
+          <tr><td>Resize Grip (<code>460×280</code>–<code>760×520</code>)</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span></td></tr>
+          <tr><td>Unload Lifecycle (<code>Unload</code>, <code>OnUnload</code>, <code>IsUnloaded</code>)</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span> Auto-unload ตัวเก่าเมื่อรันซ้ำ</td></tr>
+          <tr><td>Floating Toggle Button</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span></td></tr>
+          <tr><td>Built-in Settings Tab (<code>AddSettingsTab</code>)</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span> Anti-AFK, White/Black Screen (3D Off)</td></tr>
+          <tr><td>Config Manager</td><td>พื้นฐาน</td><td><span class="badge badge-new">อัปเกรด</span> Debounce 0.25s + Profile CRUD</td></tr>
+          <tr><td>Window API (<code>SetVisible</code>, <code>Toggle</code>, <code>SelectTab</code>, <code>SetTitle</code>, <code>SetTheme</code>, <code>Dialog</code>)</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span></td></tr>
+          <tr><td>Elements เดิม + <code>SetVisible(bool)</code></td><td>พื้นฐาน</td><td><span class="badge badge-new">อัปเกรด</span> มี <code>SetVisible</code> ครบทุกตัว</td></tr>
+          <tr><td>Elements ใหม่ (<code>Divider</code>, <code>ProgressBar</code>, <code>StatCard</code>, <code>Image</code>, <code>Search</code>)</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span></td></tr>
+          <tr><td>Tab Controls (<code>Clear</code>, <code>Destroy</code>)</td><td>ไม่มี</td><td><span class="badge badge-new">เพิ่มใหม่</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quick Start</h2>
+      <div class="code-wrap">
+        <button class="copy-btn">Copy</button>
+        <pre><code>local KeySystem = loadstring(game:HttpGet("https://raw.githubusercontent.com/DENGHUB2025/OphynUI/main/dist/keysystem.lua"))()
+
+KeySystem.new({
+    Title = "My Hub",
+    Description = "Key System",
+    Theme = "Plant-Dark",
+    Folder = "MyHub",
+    ChangeTheme = "true",
+    Keyless = { enabled = true, showcard = true },
+
+    Callback = function(key)
+        local MainUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/DENGHUB2025/OphynUI/main/dist/main.lua"))()
+        local win = MainUI.new({
+            Title = "My Hub",
+            Subtitle = "Hub Panel",
+            Folder = "MyHub",
+            Width = 600,
+            Height = 400,
+            Keybind = Enum.KeyCode.LeftControl,
+        })
+
+        win:Notify("Loaded!", "MainUI ready", 3)
+
+        local tab = win:Tab({ Title = "Main" })
+        tab:Search({ Placeholder = "Search..." })
+        tab:StatCard({ Title = "Status", Value = "Running" })
+        local bar = tab:ProgressBar({ Title = "Progress", Default = 25, Max = 100 })
+        bar:Set(80)
+
+        tab:Divider()
+        tab:Section("Controls")
+        local t = tab:Toggle({ Title = "Auto Farm", Flag = "auto_farm", Default = false, Callback = print })
+        t:SetVisible(true)
+
+        win:AddSettingsTab({ Title = "Settings" })
+    end,
+})</code></pre>
+      </div>
+    </section>
+
+    <section id="window">
+      <h2>Window API</h2>
+      <table>
+        <thead><tr><th>Method</th><th>รายละเอียด</th></tr></thead>
+        <tbody>
+          <tr><td><code>win:Notify(title, desc, duration)</code></td><td>แสดง toast notification</td></tr>
+          <tr><td><code>win:Tab(props)</code></td><td>สร้างแท็บใหม่ (<code>{ Title, Icon }</code>)</td></tr>
+          <tr><td><code>win:SelectTab(tabOrTitle)</code></td><td>สลับแท็บจาก reference หรือชื่อแท็บ</td></tr>
+          <tr><td><code>win:SetVisible(bool)</code> / <code>win:IsVisible()</code> / <code>win:Toggle()</code></td><td>ซ่อน / แสดง / สลับการแสดงผลหน้าต่างหลัก</td></tr>
+          <tr><td><code>win:SetTitle(str)</code> / <code>win:SetSubtitle(str)</code></td><td>เปลี่ยนข้อความ header</td></tr>
+          <tr><td><code>win:SetTheme(name)</code> / <code>win:GetTheme()</code></td><td>เปลี่ยนหรือดึงชื่อธีมปัจจุบัน</td></tr>
+          <tr><td><code>win:SetFloatingToggle(bool)</code> / <code>win:GetFloatingToggle()</code></td><td>เปิด/ปิดปุ่มลอยสำหรับสลับเปิด/ปิด UI</td></tr>
+          <tr><td><code>win:Dialog(opts)</code></td><td>แสดง modal confirm (<code>Title</code>, <code>Desc</code>, <code>ConfirmText</code>, <code>CancelText</code>, <code>OnConfirm</code>, <code>OnCancel</code>)</td></tr>
+          <tr><td><code>win:AddSettingsTab(opts)</code></td><td>สร้างแท็บ Settings สำเร็จรูป (UI Controls, Anti-AFK, White/Black Screen)</td></tr>
+          <tr><td><code>win:OnUnload(fn)</code> / <code>win:Unload()</code> / <code>win:IsUnloaded()</code></td><td>จัดการ lifecycle เมื่อปิดสคริปต์</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="components">
+      <h2>Tab &amp; Components</h2>
+      <p>ทุก element มี <code>:SetVisible(bool)</code> และ <code>:Destroy()</code> (สำหรับ <code>Dropdown</code> และ <code>ColorPicker</code> จะซ่อน popup ให้อัตโนมัติ)</p>
+      <table>
+        <thead><tr><th>Component</th><th>สถานะ</th><th>Methods</th></tr></thead>
+        <tbody>
+          <tr><td><code>tab:Section(title)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>SetTitle</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Label(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>SetText</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Paragraph(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>SetTitle</code>, <code>SetDesc</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Button(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>SetTitle</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Toggle(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Dropdown(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetValues</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Slider(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Textbox(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Keybind(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:ColorPicker(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Group(title, defaultOpen)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Add</code>, <code>SetOpen</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Divider()</code></td><td><span class="badge badge-new">ใหม่</span></td><td><code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:ProgressBar(p)</code></td><td><span class="badge badge-new">ใหม่</span></td><td><code>Get</code>, <code>Set</code>, <code>SetTitle</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:StatCard(p)</code></td><td><span class="badge badge-new">ใหม่</span></td><td><code>SetValue</code>, <code>SetTitle</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Image(p)</code></td><td><span class="badge badge-new">ใหม่</span></td><td><code>SetImage</code>, <code>SetTitle</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Search(p)</code></td><td><span class="badge badge-new">ใหม่</span></td><td><code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Clear()</code> / <code>tab:Destroy()</code></td><td><span class="badge badge-new">ใหม่</span></td><td>ล้าง element ในแท็บ / ลบแท็บ</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="config">
+      <h2>Config Manager</h2>
+      <p>เก็บไฟล์ JSON ที่ <code>&lt;Folder&gt;/configs/&lt;Username&gt;.json</code> พร้อม debounce <code>0.25s</code></p>
+      <div class="card">
+        <div class="card-title">Methods ใน <code>src/utilities/config.lua</code></div>
+        <p style="margin:0">
+          <code>Get(key, default)</code>, <code>Set(key, value, immediate)</code>, <code>Save(immediate)</code>, <code>Load()</code>,
+          <code>Delete(key)</code>, <code>Reset()</code>, <code>List()</code>, <code>SaveProfile(name)</code>, <code>LoadProfile(name)</code>, <code>DeleteProfile(name)</code>
+        </p>
+      </div>
+    </section>
+
+    <section id="themes">
+      <h2>Themes &amp; Build</h2>
+      <p>ธีมที่มีในตัว: <code>Plant-Dark</code>, <code>Ocean-Dark</code>, <code>Rose-Dark</code>, <code>Amber-Dark</code></p>
+      <div class="code-wrap">
+        <button class="copy-btn">Copy</button>
+        <pre><code>python build.py</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.nextElementSibling.innerText;
+        navigator.clipboard?.writeText(code);
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 1200);
+      });
+    });
+
+    const search = document.getElementById('search');
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      document.querySelectorAll('main tbody tr').forEach(tr => {
+        tr.style.display = (!q || tr.innerText.toLowerCase().includes(q)) ? '' : 'none';
+      });
+    });
+  </script>
+</body>
+</html>

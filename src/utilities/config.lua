@@ -12,10 +12,15 @@ local function hasFS()
 		and type(makefolder) == "function"
 end
 
+local function sanitizeName(name)
+	local s = tostring(name or "default"):gsub("[^%w_%-]", "_")
+	return s ~= "" and s or "default"
+end
+
 function Config.new(folderName)
 	local lp = Players.LocalPlayer
 	local rawName = (lp and lp.Name) or "Guest"
-	local username = rawName:gsub("[^%w_%-]", "_")
+	local username = sanitizeName(rawName)
 	local base = tostring(folderName or "OphynUI")
 	local dir = base .. "/configs"
 	local path = dir .. "/" .. username .. ".json"
@@ -23,9 +28,11 @@ function Config.new(folderName)
 	local self = setmetatable({
 		folder = base,
 		dir = dir,
+		profile = username,
 		path = path,
 		data = {},
 		enabled = hasFS(),
+		_savePending = false,
 	}, Config)
 
 	self:Load()
@@ -53,20 +60,33 @@ function Config:Load()
 	return self.data
 end
 
-function Config:Save()
+function Config:Save(immediate)
 	if not self.enabled then
 		return false
 	end
-	local ok = pcall(function()
-		if not isfolder(self.folder) then
-			makefolder(self.folder)
+	if immediate then
+		self._savePending = false
+		local ok = pcall(function()
+			if not isfolder(self.folder) then
+				makefolder(self.folder)
+			end
+			if not isfolder(self.dir) then
+				makefolder(self.dir)
+			end
+			writefile(self.path, HttpService:JSONEncode(self.data))
+		end)
+		return ok
+	end
+	if self._savePending then
+		return true
+	end
+	self._savePending = true
+	task.delay(0.25, function()
+		if self._savePending then
+			self:Save(true)
 		end
-		if not isfolder(self.dir) then
-			makefolder(self.dir)
-		end
-		writefile(self.path, HttpService:JSONEncode(self.data))
 	end)
-	return ok
+	return true
 end
 
 function Config:Get(key, default)
@@ -80,12 +100,72 @@ function Config:Get(key, default)
 	return v
 end
 
-function Config:Set(key, value)
+function Config:Set(key, value, immediate)
 	if key == nil then
 		return
 	end
 	self.data[tostring(key)] = value
-	self:Save()
+	self:Save(immediate)
+end
+
+function Config:Delete(key)
+	if key == nil then
+		return
+	end
+	self.data[tostring(key)] = nil
+	self:Save(true)
+end
+
+function Config:Reset()
+	self.data = {}
+	return self:Save(true)
+end
+
+function Config:List()
+	local out = {}
+	if not self.enabled or type(listfiles) ~= "function" then
+		return out
+	end
+	pcall(function()
+		if not isfolder(self.dir) then return end
+		for _, full in ipairs(listfiles(self.dir)) do
+			local name = tostring(full):match("([^/\\]+)%.json$")
+			if name then
+				table.insert(out, name)
+			end
+		end
+	end)
+	table.sort(out)
+	return out
+end
+
+function Config:SaveProfile(name)
+	local pName = sanitizeName(name or self.profile)
+	self.profile = pName
+	self.path = self.dir .. "/" .. pName .. ".json"
+	return self:Save(true)
+end
+
+function Config:LoadProfile(name)
+	local pName = sanitizeName(name or self.profile)
+	self.profile = pName
+	self.path = self.dir .. "/" .. pName .. ".json"
+	self.data = {}
+	return self:Load()
+end
+
+function Config:DeleteProfile(name)
+	if not self.enabled or type(delfile) ~= "function" then
+		return false
+	end
+	local pName = sanitizeName(name)
+	local target = self.dir .. "/" .. pName .. ".json"
+	local ok = pcall(function()
+		if isfile(target) then
+			delfile(target)
+		end
+	end)
+	return ok
 end
 
 return Config
