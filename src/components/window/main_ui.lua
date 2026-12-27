@@ -283,7 +283,7 @@ function MainUI.new(options)
 			BackgroundTransparency = 1,
 			Text = tostring(options.Version),
 			TextSize = 11,
-			TextColor3 = Color3.new(1, 1, 1),
+			TextColor3 = (THEME.accent.R * 0.299 + THEME.accent.G * 0.587 + THEME.accent.B * 0.114) > 0.65 and Color3.fromRGB(12, 14, 12) or Color3.new(1, 1, 1),
 			Font = Enum.Font.GothamBold,
 			ZIndex = 2,
 		}, pill)
@@ -463,6 +463,74 @@ function MainUI.new(options)
 
 	local window = { Gui = gui, Config = cfg, Unloaded = false }
 
+	-- Toast notification stack (uses active MainUI THEME)
+	local notifHolder = make("Frame", {
+		Name = "Notifications",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -16),
+		Size = UDim2.new(0, 270, 0, 300),
+		BackgroundTransparency = 1,
+		ZIndex = 80,
+	}, gui)
+	make("UIListLayout", {
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, notifHolder)
+
+	function window:Notify(title, desc, duration)
+		local dur = tonumber(duration) or 3
+		local toast = make("Frame", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = THEME.card,
+			BorderSizePixel = 0,
+			ZIndex = 81,
+		}, notifHolder)
+		round(toast, 9, THEME.accent)
+		make("UIPadding", {
+			PaddingTop = UDim.new(0, 8),
+			PaddingBottom = UDim.new(0, 8),
+			PaddingLeft = UDim.new(0, 12),
+			PaddingRight = UDim.new(0, 12),
+		}, toast)
+		make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, toast)
+		make("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			Text = tostring(title or "Notice"),
+			TextSize = 13,
+			TextColor3 = THEME.text,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Font = Enum.Font.GothamBold,
+			LayoutOrder = 1,
+			ZIndex = 82,
+		}, toast)
+		if desc and tostring(desc) ~= "" then
+			make("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				Text = tostring(desc),
+				TextSize = 12,
+				TextColor3 = THEME.muted,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.Gotham,
+				LayoutOrder = 2,
+				ZIndex = 82,
+			}, toast)
+		end
+		task.delay(dur, function()
+			if toast and toast.Parent then
+				toast:Destroy()
+			end
+		end)
+		return toast
+	end
+
 	function window:IsUnloaded()
 		return unloaded
 	end
@@ -523,16 +591,16 @@ function MainUI.new(options)
 			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			ScrollBarThickness = 6,
+			ScrollBarThickness = 8,
 			ScrollBarImageColor3 = THEME.accent,
-			ScrollBarImageTransparency = 0.2,
+			ScrollBarImageTransparency = 0,
 			CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			Visible = false,
 			ZIndex = 2,
 		}, contentArea)
 		bind(scroll, "ScrollBarImageColor3", "accent")
-		make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, scroll)
+		make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 18) }, scroll)
 		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
 
 		local elemOrder = 0
