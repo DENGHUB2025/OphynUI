@@ -101,14 +101,23 @@ function MainUI.new(options)
 	local winW = math.clamp(tonumber(options.Width) or 600, 460, 760)
 	local winH = math.clamp(tonumber(options.Height) or 400, 280, 520)
 
-	-- Pick initial theme (sync from KeySystem __OphynTheme if available)
+	-- Pick initial theme (auto-load saved theme per account, else sync from KeySystem __OphynTheme)
 	local themeIndex = 1
+	local savedThemeName = cfg:Get("__theme", nil)
 	local sharedTheme = env.__OphynTheme
 	local THEME = {}
 	for k, v in pairs(PRESETS[1]) do
 		THEME[k] = v
 	end
-	if type(sharedTheme) == "table" then
+	if type(savedThemeName) == "string" then
+		for idx, p in ipairs(PRESETS) do
+			if p.name == savedThemeName then
+				themeIndex = idx
+				for k, v in pairs(p) do THEME[k] = v end
+				break
+			end
+		end
+	elseif type(sharedTheme) == "table" then
 		THEME.bg = sharedTheme.bg or THEME.bg
 		THEME.card = sharedTheme.card or THEME.card
 		THEME.btn = sharedTheme.btn2 or THEME.btn
@@ -144,6 +153,7 @@ function MainUI.new(options)
 			glowFrom = THEME.glow,
 		}
 		env.__OphynThemeName = preset.name
+		cfg:Set("__theme", preset.name)
 		for i = #bindings, 1, -1 do
 			local b = bindings[i]
 			if b[1] and b[1].Parent then
@@ -358,11 +368,14 @@ function MainUI.new(options)
 		Size = UDim2.new(0, SIDE_W, 1, -45),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollBarThickness = 2,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = THEME.accent,
+		ScrollBarImageTransparency = 0.35,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ZIndex = 2,
 	}, main)
+	bind(sidebar, "ScrollBarImageColor3", "accent")
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, sidebar)
 	make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, sidebar)
 
@@ -510,14 +523,15 @@ function MainUI.new(options)
 			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			ScrollBarThickness = 3,
-			ScrollBarImageColor3 = THEME.stroke,
+			ScrollBarThickness = 6,
+			ScrollBarImageColor3 = THEME.accent,
+			ScrollBarImageTransparency = 0.2,
 			CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			Visible = false,
 			ZIndex = 2,
 		}, contentArea)
-		bind(scroll, "ScrollBarImageColor3", "stroke")
+		bind(scroll, "ScrollBarImageColor3", "accent")
 		make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, scroll)
 		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
 
@@ -711,34 +725,60 @@ function MainUI.new(options)
 		function tab:Dropdown(p)
 			p = type(p) == "table" and p or {}
 			local values = type(p.Values) == "table" and p.Values or {}
+			local isMulti = p.Multi == true
 			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
-			local cur = flag and cfg:Get(flag, nil) or nil
-			if cur == nil then cur = p.Default or values[1] end
-			local open = false
+			local saved = flag and cfg:Get(flag, nil) or nil
+
+			local selected = {}
+			local cur = nil
+			if isMulti then
+				local initList = type(saved) == "table" and saved or (type(p.Default) == "table" and p.Default or {})
+				for _, v in ipairs(initList) do
+					selected[tostring(v)] = true
+				end
+			else
+				cur = saved ~= nil and saved or (p.Default ~= nil and p.Default or values[1])
+			end
+
+			local function getSelectedArray()
+				local arr = {}
+				for _, v in ipairs(values) do
+					if selected[tostring(v)] then
+						table.insert(arr, v)
+					end
+				end
+				return arr
+			end
+
+			local function formatDisplay()
+				if isMulti then
+					local arr = getSelectedArray()
+					if #arr == 0 then return "None" end
+					if #arr <= 2 then return table.concat(arr, ", ") end
+					return tostring(#arr) .. " selected"
+				end
+				return cur ~= nil and tostring(cur) or "None"
+			end
 
 			local holder = make("Frame", {
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
+				Size = UDim2.new(1, 0, 0, 38),
 				BackgroundColor3 = THEME.card,
 				BorderSizePixel = 0,
-				ClipsDescendants = true,
 				LayoutOrder = nextOrder(),
 			}, scroll)
 			bind(holder, "BackgroundColor3", "card")
 			local st = round(holder, 9, THEME.stroke)
 			bind(st, "Color", "stroke")
-			make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, holder)
 
 			local hdr = make("TextButton", {
-				Size = UDim2.new(1, 0, 0, 38),
+				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundTransparency = 1,
 				Text = "",
 				AutoButtonColor = false,
-				LayoutOrder = 1,
 			}, holder)
 			local tLbl = make("TextLabel", {
 				Position = UDim2.new(0, 12, 0, 0),
-				Size = UDim2.new(0.5, 0, 1, 0),
+				Size = UDim2.new(0.48, 0, 1, 0),
 				BackgroundTransparency = 1,
 				Text = tostring(p.Title or "Dropdown"),
 				TextSize = 13,
@@ -750,85 +790,217 @@ function MainUI.new(options)
 			local valLbl = make("TextLabel", {
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, -26, 0, 0),
-				Size = UDim2.new(0.45, 0, 1, 0),
+				Size = UDim2.new(0.46, 0, 1, 0),
 				BackgroundTransparency = 1,
-				Text = cur ~= nil and tostring(cur) or "None",
+				Text = formatDisplay(),
 				TextSize = 12,
 				TextColor3 = THEME.muted,
 				TextXAlignment = Enum.TextXAlignment.Right,
+				TextTruncate = Enum.TextTruncate.AtEnd,
 				Font = Enum.Font.Gotham,
 			}, hdr)
 			bind(valLbl, "TextColor3", "muted")
-			local arr = make("TextLabel", {
+			local arrLbl = make("TextLabel", {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10, 0.5, 0),
 				Size = UDim2.new(0, 14, 0, 14),
 				BackgroundTransparency = 1,
-				Text = "v",
+				Text = ">",
 				TextSize = 12,
 				TextColor3 = THEME.muted,
 				Font = Enum.Font.GothamBold,
 			}, hdr)
-			bind(arr, "TextColor3", "muted")
+			bind(arrLbl, "TextColor3", "muted")
 
-			local list = make("Frame", {
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
+			-- Floating popup overlay (never stretches parent UI)
+			local POP_W, POP_MAX_H = 220, 260
+			local popup = make("Frame", {
+				Name = "DropdownPopup",
+				Size = UDim2.new(0, POP_W, 0, POP_MAX_H),
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
 				Visible = false,
-				LayoutOrder = 2,
-			}, holder)
-			make("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, list)
+				ZIndex = 50,
+				ClipsDescendants = true,
+			}, gui)
+			bind(popup, "BackgroundColor3", "card")
+			local pst = round(popup, 10, THEME.stroke)
+			bind(pst, "Color", "stroke")
+
+			local searchBox = make("TextBox", {
+				Position = UDim2.new(0, 8, 0, 8),
+				Size = UDim2.new(1, -16, 0, 28),
+				BackgroundColor3 = THEME.btn,
+				Text = "",
+				PlaceholderText = "Search...",
+				TextSize = 12,
+				TextColor3 = THEME.text,
+				PlaceholderColor3 = THEME.muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.Gotham,
+				ClearTextOnFocus = false,
+				ZIndex = 51,
+			}, popup)
+			bind(searchBox, "BackgroundColor3", "btn")
+			bind(searchBox, "TextColor3", "text")
+			bind(searchBox, "PlaceholderColor3", "muted")
+			local sbs = round(searchBox, 6, THEME.stroke)
+			bind(sbs, "Color", "stroke")
+			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, searchBox)
+
+			local list = make("ScrollingFrame", {
+				Position = UDim2.new(0, 0, 0, 42),
+				Size = UDim2.new(1, 0, 1, -46),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ScrollBarThickness = 5,
+				ScrollBarImageColor3 = THEME.accent,
+				ScrollBarImageTransparency = 0.2,
+				CanvasSize = UDim2.new(0, 0, 0, 0),
+				AutomaticCanvasSize = Enum.AutomaticSize.Y,
+				ZIndex = 51,
+			}, popup)
+			bind(list, "ScrollBarImageColor3", "accent")
+			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 6) }, list)
 			make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 
-			local function selectVal(v, fire)
-				cur = v
-				if flag then cfg:Set(flag, cur) end
-				valLbl.Text = cur ~= nil and tostring(cur) or "None"
+			local open = false
+			local function closePopup()
 				open = false
-				list.Visible = false
-				arr.Text = "v"
-				if fire and not unloaded and type(p.Callback) == "function" then
-					task.spawn(p.Callback, cur)
+				popup.Visible = false
+				arrLbl.Text = ">"
+			end
+
+			local function placePopup()
+				local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
+				local h = math.min(POP_MAX_H, math.max(96, 48 + #values * 32))
+				local x = main.AbsolutePosition.X + main.AbsoluteSize.X + 8
+				if x + POP_W > vp.X - 10 then
+					x = main.AbsolutePosition.X - POP_W - 8
+				end
+				if x < 10 then
+					x = math.clamp(holder.AbsolutePosition.X, 10, math.max(10, vp.X - POP_W - 10))
+				end
+				local y = holder.AbsolutePosition.Y
+				if y + h > vp.Y - 12 then
+					y = holder.AbsolutePosition.Y + holder.AbsoluteSize.Y - h
+				end
+				y = math.clamp(y, 12, math.max(12, vp.Y - h - 12))
+				popup.Size = UDim2.new(0, POP_W, 0, h)
+				popup.Position = UDim2.new(0, x, 0, y)
+			end
+
+			local function fireCallback()
+				if not unloaded and type(p.Callback) == "function" then
+					task.spawn(p.Callback, isMulti and getSelectedArray() or cur)
 				end
 			end
 
 			local function rebuild(opts)
-				values = type(opts) == "table" and opts or {}
+				if opts then values = type(opts) == "table" and opts or {} end
 				for _, c in ipairs(list:GetChildren()) do
 					if c:IsA("TextButton") then c:Destroy() end
 				end
+				local query = (searchBox.Text or ""):lower()
 				for i, opt in ipairs(values) do
-					local b = make("TextButton", {
-						Size = UDim2.new(1, 0, 0, 28),
-						BackgroundColor3 = THEME.btn,
-						Text = "  " .. tostring(opt),
-						TextSize = 12,
-						TextColor3 = THEME.text,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						Font = Enum.Font.Gotham,
-						AutoButtonColor = false,
-						LayoutOrder = i,
-					}, list)
-					bind(b, "BackgroundColor3", "btn")
-					bind(b, "TextColor3", "text")
-					round(b, 6)
-					b.MouseButton1Click:Connect(function() selectVal(opt, true) end)
+					local label = tostring(opt)
+					if query == "" or label:lower():find(query, 1, true) then
+						local isSel = isMulti and selected[label] == true or (not isMulti and tostring(cur) == label)
+						local b = make("TextButton", {
+							Size = UDim2.new(1, 0, 0, 28),
+							BackgroundColor3 = isSel and THEME.accent or THEME.btn,
+							Text = (isMulti and (isSel and "[x] " or "[ ] ") or "  ") .. label,
+							TextSize = 12,
+							TextColor3 = isSel and Color3.new(1, 1, 1) or THEME.text,
+							TextXAlignment = Enum.TextXAlignment.Left,
+							Font = isSel and Enum.Font.GothamBold or Enum.Font.Gotham,
+							AutoButtonColor = false,
+							LayoutOrder = i,
+							ZIndex = 52,
+						}, list)
+						round(b, 6)
+						b.MouseButton1Click:Connect(function()
+							if isMulti then
+								selected[label] = not selected[label]
+								if flag then cfg:Set(flag, getSelectedArray()) end
+								valLbl.Text = formatDisplay()
+								rebuild()
+								fireCallback()
+							else
+								cur = opt
+								if flag then cfg:Set(flag, cur) end
+								valLbl.Text = formatDisplay()
+								closePopup()
+								fireCallback()
+							end
+						end)
+					end
 				end
 			end
-			rebuild(values)
 
-			hdr.MouseButton1Click:Connect(function()
-				open = not open
-				list.Visible = open
-				arr.Text = open and "^" or "v"
+			searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+				if open then rebuild() end
 			end)
 
-			local obj = { Frame = holder }
-			function obj:Get() return cur end
-			function obj:Set(v) selectVal(v, true) return self end
-			function obj:SetValues(opts) rebuild(opts) return self end
-			function obj:Destroy() holder:Destroy() end
+			hdr.MouseButton1Click:Connect(function()
+				if open then
+					closePopup()
+				else
+					searchBox.Text = ""
+					rebuild()
+					placePopup()
+					open = true
+					popup.Visible = true
+					arrLbl.Text = "<"
+				end
+			end)
+
+			track(UserInputService.InputBegan:Connect(function(input)
+				if not open then return end
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					local pos = input.Position
+					local inPop = pos.X >= popup.AbsolutePosition.X and pos.X <= popup.AbsolutePosition.X + popup.AbsoluteSize.X
+						and pos.Y >= popup.AbsolutePosition.Y and pos.Y <= popup.AbsolutePosition.Y + popup.AbsoluteSize.Y
+					local inHdr = pos.X >= hdr.AbsolutePosition.X and pos.X <= hdr.AbsolutePosition.X + hdr.AbsoluteSize.X
+						and pos.Y >= hdr.AbsolutePosition.Y and pos.Y <= hdr.AbsolutePosition.Y + hdr.AbsoluteSize.Y
+					if not inPop and not inHdr then
+						closePopup()
+					end
+				end
+			end))
+
+			holder.Destroying:Connect(function()
+				popup:Destroy()
+			end)
+
+			local obj = { Frame = holder, Popup = popup }
+			function obj:Get()
+				return isMulti and getSelectedArray() or cur
+			end
+			function obj:Set(v)
+				if isMulti then
+					selected = {}
+					if type(v) == "table" then
+						for _, item in ipairs(v) do selected[tostring(item)] = true end
+					end
+					if flag then cfg:Set(flag, getSelectedArray()) end
+				else
+					cur = v
+					if flag then cfg:Set(flag, cur) end
+				end
+				valLbl.Text = formatDisplay()
+				if open then rebuild() end
+				fireCallback()
+				return self
+			end
+			function obj:SetValues(opts)
+				rebuild(opts)
+				return self
+			end
+			function obj:Destroy()
+				popup:Destroy()
+				holder:Destroy()
+			end
 			return obj
 		end
 
