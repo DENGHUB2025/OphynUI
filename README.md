@@ -63,6 +63,7 @@ KeySystem.new({
         disablegetkey = true,
         showcard = true,
         autoconfirm = false,
+        countdown = 3,
     },
 
     NotifStyle = "1",
@@ -223,7 +224,7 @@ Default path: `<Folder>/configs/<Username>.json`
 | `Discord` | `"true"` / `"false"` | `"true"` | Show Discord card |
 | `Website` | `"true"` / `"false"` | `"false"` | Show Website card |
 | `Informations` | `"true"` / `"false"` | `"true"` | Show Informations card |
-| `Keyless` | `table` | `{ enabled = false, disabletextbox = true, disablegetkey = true, showcard = true, autoconfirm = false }` | Keyless mode config |
+| `Keyless` | `table` | `{ enabled = false, disabletextbox = true, disablegetkey = true, showcard = true, autoconfirm = false, countdown = 3 }` | Keyless mode config (`countdown` seconds when `autoconfirm = true`) |
 | `NotifStyle` | `string` | `"1"` | Notification style |
 | `TabsStyle` | `string` | `"1"` | `"1"` = left column, `"2"` = top row |
 | `SupportedGames` | `table` | `{}` | List of supported games |

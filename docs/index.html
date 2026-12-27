@@ -281,6 +281,7 @@ KeySystem.new({
         disablegetkey = true,
         showcard = true,
         autoconfirm = false,
+        countdown = 3,
     },
 
     NotifStyle = "1",
@@ -442,7 +443,7 @@ KeySystem.new({
           <tr><td><code>Changelogocolor</code> / <code>Changeiconscolor</code> / <code>ChangeTheme</code></td><td><code>boolean</code> / <code>string</code></td><td><code>true</code> / <code>true</code> / <code>"true"</code></td><td>ปรับสี logo/icon ตามธีม และเปิด/ปิดปุ่มเปลี่ยนธีม</td></tr>
           <tr><td><code>discord_link</code> / <code>website_link</code></td><td><code>string</code></td><td><code>""</code></td><td>ลิงก์ Discord และ Website</td></tr>
           <tr><td><code>Discord</code> / <code>Website</code> / <code>Informations</code></td><td><code>"true"</code> / <code>"false"</code></td><td><code>"true"</code> / <code>"false"</code> / <code>"true"</code></td><td>แสดง/ซ่อนการ์ด Discord, Website, Informations</td></tr>
-          <tr><td><code>Keyless</code></td><td><code>table</code></td><td><code>{ enabled=false, disabletextbox=true, disablegetkey=true, showcard=true, autoconfirm=false }</code></td><td>ตั้งค่าโหมด Keyless</td></tr>
+          <tr><td><code>Keyless</code></td><td><code>table</code></td><td><code>{ enabled=false, disabletextbox=true, disablegetkey=true, showcard=true, autoconfirm=false, countdown=3 }</code></td><td>ตั้งค่าโหมด Keyless (<code>countdown</code> วินาทีเมื่อ <code>autoconfirm = true</code>)</td></tr>
           <tr><td><code>NotifStyle</code> / <code>TabsStyle</code></td><td><code>string</code></td><td><code>"1"</code> / <code>"1"</code></td><td>สไตล์แจ้งเตือน และตำแหน่ง tab (<code>"1"</code> ซ้าย, <code>"2"</code> แถวบน)</td></tr>
           <tr><td><code>SupportedGames</code> / <code>Callback</code></td><td><code>table</code> / <code>function</code></td><td><code>{}</code> / —</td><td>รายชื่อเกมที่รองรับ และ callback หลังผ่าน key</td></tr>
         </tbody>
