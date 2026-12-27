@@ -4249,7 +4249,7 @@ local GLOW = Images.GLOW
 local CLOSE_ICON = Images.CLOSE_ICON
 local MOON_ICON = Images.MOON_ICON
 
-local FINAL_W, FINAL_H = 460, 260
+local FINAL_W, FINAL_H = 460, 296
 
 local NOTIF_W, NOTIF_H = 300, 70
 local NOTIF_TRANSPARENCY = 0.28
@@ -5815,7 +5815,7 @@ function UI.new(options)
 	local content = centered(canvas, FINAL_W, FINAL_H)
 	content.Visible = false
 
-	local left = frame(content, 0, 0, 272, 260)
+	local left = frame(content, 0, 0, 272, FINAL_H)
 
 	make("ImageLabel", {
 		Position = UDim2.new(0, 22, 0, 20),
@@ -5882,6 +5882,41 @@ markTitleFont(hubTitle)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 24) }, submit)
 	icon(submit, -12, 9, "submitText", Images.SUBMIT)
 
+	-- Prominent status/countdown banner (shown during Keyless auto-confirm or saved-key check)
+	local cdBanner = make("Frame", {
+		Name = "CountdownBanner",
+		Position = UDim2.new(0, 22, 0, 186),
+		Size = UDim2.new(0, 228, 0, 34),
+		BackgroundColor3 = "card",
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+		Visible = false,
+		ClipsDescendants = true,
+	}, left)
+	round(cdBanner, 8, "stroke")
+	local cdLabel = make("TextLabel", {
+		Position = UDim2.new(0, 10, 0, 0),
+		Size = UDim2.new(1, -20, 1, -4),
+		BackgroundTransparency = 1,
+		Text = "",
+		TextSize = 12,
+		TextColor3 = "accent",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		FontFace = FONT_BOLD,
+	}, cdBanner)
+	local cdBarBg = make("Frame", {
+		Position = UDim2.new(0, 0, 1, -4),
+		Size = UDim2.new(1, 0, 0, 4),
+		BackgroundColor3 = "stroke",
+		BorderSizePixel = 0,
+	}, cdBanner)
+	local cdBarFill = make("Frame", {
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = "accent",
+		BorderSizePixel = 0,
+	}, cdBarBg)
+
 	local getKey = make("TextButton", {
 		Name = "TextButton",
 		Position = UDim2.new(0, 140, 0, 142),
@@ -5896,6 +5931,15 @@ markTitleFont(hubTitle)
 		FontFace = FONT,
 	}, left)
 	round(getKey, 8, "stroke")
+
+	local function setControlsDisabled(disabled)
+		keyBox.TextEditable = not disabled
+		submit.Active = not disabled
+		submit.BackgroundTransparency = disabled and 0.45 or 0.12
+		getKey.Active = not disabled
+		getKey.BackgroundTransparency = disabled and 0.55 or 0
+		inputBox.BackgroundTransparency = disabled and 0.45 or 0
+	end
 	local getKeyPadding = make("UIPadding", { PaddingLeft = UDim.new(0, 24) }, getKey)
 	local getKeyIcon = icon(getKey, -12, 9, "text", Images.KEY)
 
@@ -6063,7 +6107,7 @@ markTitleFont(hubTitle)
 	-- no longer fit it can be scrolled with the wheel, by touch, or by dragging.
 	-- CARD_PAD leaves room for the 1px outer card strokes, which would be clipped otherwise.
 	local CARD_PAD = 2
-	local CARD_VIEW_BOTTOM = 256 -- bottom edge of the visible card area
+	local CARD_VIEW_BOTTOM = FINAL_H - 12 -- bottom edge of the visible card area
 	local cardScroll = make("ScrollingFrame", {
 		Name = "Cards",
 		Position = UDim2.new(0, 20 - CARD_PAD, 0, 158 - CARD_PAD),
@@ -7530,21 +7574,32 @@ markTitleFont(hubTitle)
 		if KEYLESS then
 			if KL.autoconfirm and not checkingKey then
 				local sec = tonumber(KL.countdown) or 3
-				local origText = submit.Text
+				setControlsDisabled(true)
+				cdBanner.Visible = true
+				cdBarFill.Size = UDim2.new(1, 0, 1, 0)
+				tween(cdBarFill, sec, { Size = UDim2.new(0, 0, 1, 0) }, Enum.EasingStyle.Linear)
 				for i = sec, 1, -1 do
 					if state.closing then return end
-					submit.Text = "Loading in " .. tostring(i) .. "s..."
+					cdLabel.Text = "Keyless — Loading in " .. tostring(i) .. "s..."
 					task.wait(1)
 				end
-				submit.Text = origText
+				cdBanner.Visible = false
 				if not state.closing and not checkingKey then
 					runKeyCheck("") -- the Callback receives an empty key in keyless mode
+				else
+					setControlsDisabled(false)
 				end
 			end
 		elseif SAVED_KEY and not checkingKey then
 			keyBox.Text = SAVED_KEY
+			setControlsDisabled(true)
+			cdBanner.Visible = true
+			cdLabel.Text = "Verifying saved key..."
+			cdBarFill.Size = UDim2.new(1, 0, 1, 0)
+			tween(cdBarFill, 0.8, { Size = UDim2.new(0, 0, 1, 0) }, Enum.EasingStyle.Linear)
 			notify("Key Found", "Verifying saved key...", "info", "key")
-			task.wait(0.6)
+			task.wait(0.8)
+			cdBanner.Visible = false
 			runKeyCheck(SAVED_KEY, true)
 		end
 	end)
