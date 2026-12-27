@@ -1592,29 +1592,88 @@ function MainUI.new(options)
 			}, row)
 			round(swatch, 6, THEME.stroke)
 
-			-- Floating RGB ColorPicker popup
+			-- Floating standard HSV ColorPicker popup (2D SV box + Hue rainbow + Hex + circle swatches)
 			local cpOpen = false
 			local cpPop = make("Frame", {
 				Name = "ColorPickerPopup",
-				Size = UDim2.new(0, 220, 0, 184),
+				Size = UDim2.new(0, 232, 0, 248),
 				BackgroundColor3 = THEME.card,
 				BorderSizePixel = 0,
 				Visible = false,
 				ZIndex = 60,
 			}, gui)
 			bind(cpPop, "BackgroundColor3", "card")
-			local cpSt = round(cpPop, 10, THEME.stroke)
+			local cpSt = round(cpPop, 12, THEME.stroke)
 			bind(cpSt, "Color", "stroke")
 
-			local rVal = math.floor(color.R * 255 + 0.5)
-			local gVal = math.floor(color.G * 255 + 0.5)
-			local bVal = math.floor(color.B * 255 + 0.5)
+			local curH, curS, curV = color:ToHSV()
+
+			-- 2D SV gradient canvas
+			local svBox = make("Frame", {
+				Position = UDim2.new(0, 10, 0, 10),
+				Size = UDim2.new(1, -20, 0, 120),
+				BackgroundColor3 = Color3.fromHSV(curH, 1, 1),
+				BorderSizePixel = 0,
+				Active = true,
+				ClipsDescendants = true,
+				ZIndex = 61,
+			}, cpPop)
+			round(svBox, 8)
+			local whiteLayer = make("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 62 }, svBox)
+			make("UIGradient", {
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
+			}, whiteLayer)
+			local blackLayer = make("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 63 }, svBox)
+			make("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }),
+			}, blackLayer)
+			local svKnob = make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(curS, 0, 1 - curV, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ZIndex = 64,
+			}, svBox)
+			round(svKnob, 7, Color3.new(1, 1, 1))
+
+			-- Rainbow Hue bar
+			local hueBar = make("Frame", {
+				Position = UDim2.new(0, 10, 0, 138),
+				Size = UDim2.new(1, -20, 0, 12),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BorderSizePixel = 0,
+				Active = true,
+				ZIndex = 61,
+			}, cpPop)
+			round(hueBar, 6)
+			make("UIGradient", {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)),
+					ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
+					ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
+					ColorSequenceKeypoint.new(0.50, Color3.fromRGB(0, 255, 255)),
+					ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
+					ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
+					ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 0, 0)),
+				}),
+			}, hueBar)
+			local hueKnob = make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(curH, 0, 0.5, 0),
+				Size = UDim2.new(0, 16, 0, 16),
+				BackgroundColor3 = Color3.fromHSV(curH, 1, 1),
+				BorderSizePixel = 0,
+				ZIndex = 62,
+			}, hueBar)
+			round(hueKnob, 8, Color3.new(1, 1, 1))
 
 			local hexLbl = make("TextBox", {
-				Position = UDim2.new(0, 10, 0, 8),
-				Size = UDim2.new(1, -20, 0, 22),
+				Position = UDim2.new(0, 10, 0, 158),
+				Size = UDim2.new(1, -20, 0, 24),
 				BackgroundColor3 = THEME.btn,
-				Text = string.format("#%02X%02X%02X", rVal, gVal, bVal),
+				Text = string.format("#%02X%02X%02X", math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5)),
 				PlaceholderText = "#RRGGBB",
 				TextSize = 12,
 				TextColor3 = THEME.text,
@@ -1625,17 +1684,22 @@ function MainUI.new(options)
 			}, cpPop)
 			bind(hexLbl, "BackgroundColor3", "btn")
 			bind(hexLbl, "TextColor3", "text")
-			round(hexLbl, 5, THEME.stroke)
+			round(hexLbl, 6, THEME.stroke)
 
 			local function applyColor(c)
 				color = c
-				rVal = math.floor(c.R * 255 + 0.5)
-				gVal = math.floor(c.G * 255 + 0.5)
-				bVal = math.floor(c.B * 255 + 0.5)
+				curH, curS, curV = c:ToHSV()
+				svBox.BackgroundColor3 = Color3.fromHSV(curH, 1, 1)
+				svKnob.Position = UDim2.new(curS, 0, 1 - curV, 0)
+				hueKnob.Position = UDim2.new(curH, 0, 0.5, 0)
+				hueKnob.BackgroundColor3 = Color3.fromHSV(curH, 1, 1)
 				swatch.BackgroundColor3 = color
-				hexLbl.Text = string.format("#%02X%02X%02X", rVal, gVal, bVal)
+				local rV = math.floor(c.R * 255 + 0.5)
+				local gV = math.floor(c.G * 255 + 0.5)
+				local bV = math.floor(c.B * 255 + 0.5)
+				hexLbl.Text = string.format("#%02X%02X%02X", rV, gV, bV)
 				if flag then
-					cfg:Set(flag, { r = rVal, g = gVal, b = bVal })
+					cfg:Set(flag, { r = rV, g = gV, b = bV })
 				end
 				if not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, color)
@@ -1647,98 +1711,76 @@ function MainUI.new(options)
 				if h then
 					applyColor(Color3.fromRGB(tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16)))
 				else
-					hexLbl.Text = string.format("#%02X%02X%02X", rVal, gVal, bVal)
+					hexLbl.Text = string.format("#%02X%02X%02X", math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5))
 				end
 			end)
 
+			local dragSV, dragHue = false, false
+			local function updSV(pos)
+				curS = math.clamp((pos.X - svBox.AbsolutePosition.X) / math.max(svBox.AbsoluteSize.X, 1), 0, 1)
+				curV = 1 - math.clamp((pos.Y - svBox.AbsolutePosition.Y) / math.max(svBox.AbsoluteSize.Y, 1), 0, 1)
+				applyColor(Color3.fromHSV(curH, curS, curV))
+			end
+			local function updHue(pos)
+				curH = math.clamp((pos.X - hueBar.AbsolutePosition.X) / math.max(hueBar.AbsoluteSize.X, 1), 0, 1)
+				applyColor(Color3.fromHSV(curH, curS, curV))
+			end
+
+			svBox.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragSV = true
+					updSV(input.Position)
+				end
+			end)
+			hueBar.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragHue = true
+					updHue(input.Position)
+				end
+			end)
+			track(UserInputService.InputChanged:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+					if dragSV then updSV(input.Position) elseif dragHue then updHue(input.Position) end
+				end
+			end))
+			track(UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragSV, dragHue = false, false
+				end
+			end))
+
 			local swatchRow = make("Frame", {
-				Position = UDim2.new(0, 10, 0, 34),
-				Size = UDim2.new(1, -20, 0, 44),
+				Position = UDim2.new(0, 10, 0, 190),
+				Size = UDim2.new(1, -20, 0, 48),
 				BackgroundTransparency = 1,
 				ZIndex = 61,
 			}, cpPop)
 			make("UIGridLayout", {
-				CellSize = UDim2.new(0, 28, 0, 19),
-				CellPadding = UDim2.new(0, 6, 0, 6),
+				CellSize = UDim2.new(0, 22, 0, 22),
+				CellPadding = UDim2.new(0, 12, 0, 6),
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}, swatchRow)
 			for _, sc in ipairs(SWATCHES) do
 				local sb = make("TextButton", {
-					Size = UDim2.new(0, 22, 0, 20),
+					Size = UDim2.new(0, 22, 0, 22),
 					BackgroundColor3 = sc,
 					Text = "",
 					AutoButtonColor = false,
 					ZIndex = 62,
 				}, swatchRow)
-				round(sb, 5)
+				round(sb, 11)
 				sb.MouseButton1Click:Connect(function()
 					applyColor(sc)
 				end)
 			end
 
-			local function rgbSlider(yOff, labelTxt, getV, setV, barColor)
-				make("TextLabel", {
-					Position = UDim2.new(0, 10, 0, yOff),
-					Size = UDim2.new(0, 18, 0, 16),
-					BackgroundTransparency = 1,
-					Text = labelTxt,
-					TextSize = 11,
-					TextColor3 = THEME.muted,
-					Font = Enum.Font.GothamBold,
-					ZIndex = 61,
-				}, cpPop)
-				local bar = make("Frame", {
-					Position = UDim2.new(0, 30, 0, yOff + 4),
-					Size = UDim2.new(1, -40, 0, 8),
-					BackgroundColor3 = THEME.btn,
-					BorderSizePixel = 0,
-					Active = true,
-					ZIndex = 61,
-				}, cpPop)
-				round(bar, 4)
-				local fill = make("Frame", {
-					Size = UDim2.new(getV() / 255, 0, 1, 0),
-					BackgroundColor3 = barColor,
-					BorderSizePixel = 0,
-					ZIndex = 62,
-				}, bar)
-				round(fill, 4)
-				local dragC = false
-				local function upd(x)
-					local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
-					local v = math.floor(rel * 255 + 0.5)
-					setV(v)
-					fill.Size = UDim2.new(v / 255, 0, 1, 0)
-					applyColor(Color3.fromRGB(rVal, gVal, bVal))
-				end
-				bar.InputBegan:Connect(function(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						dragC = true
-						upd(input.Position.X)
-					end
-				end)
-				track(UserInputService.InputChanged:Connect(function(input)
-					if dragC and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-						upd(input.Position.X)
-					end
-				end))
-				track(UserInputService.InputEnded:Connect(function(input)
-					if dragC and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-						dragC = false
-					end
-				end))
-			end
-
-			rgbSlider(88, "R", function() return rVal end, function(v) rVal = v end, Color3.fromRGB(239, 68, 68))
-			rgbSlider(116, "G", function() return gVal end, function(v) gVal = v end, Color3.fromRGB(34, 197, 94))
-			rgbSlider(144, "B", function() return bVal end, function(v) bVal = v end, Color3.fromRGB(59, 130, 246))
-
 			swatch.MouseButton1Click:Connect(function()
 				cpOpen = not cpOpen
 				if cpOpen then
 					local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-					local x = math.clamp(swatch.AbsolutePosition.X + swatch.AbsoluteSize.X + 8, 10, math.max(10, vp.X - 230))
-					local y = math.clamp(swatch.AbsolutePosition.Y - 40, 10, math.max(10, vp.Y - 194))
+					local x = math.clamp(swatch.AbsolutePosition.X + swatch.AbsoluteSize.X + 8, 10, math.max(10, vp.X - 242))
+					local y = math.clamp(swatch.AbsolutePosition.Y - 40, 10, math.max(10, vp.Y - 258))
 					cpPop.Position = UDim2.new(0, x, 0, y)
 				end
 				cpPop.Visible = cpOpen
