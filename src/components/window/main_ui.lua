@@ -1994,8 +1994,8 @@ function MainUI.new(options)
 						Name = "OphynBlackScreen",
 						IgnoreGuiInset = true,
 						ResetOnSpawn = false,
-						DisplayOrder = 1,
-					}, CoreGui)
+						DisplayOrder = -100,
+					}, LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") or CoreGui)
 					make("Frame", {
 						Size = UDim2.new(1, 0, 1, 0),
 						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
