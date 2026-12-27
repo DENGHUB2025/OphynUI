@@ -34,6 +34,12 @@ local function round(inst, r, strokeColor)
 	return st
 end
 
+local function contrastOn(c)
+	return (c.R * 0.299 + c.G * 0.587 + c.B * 0.114) > 0.65
+		and Color3.fromRGB(15, 15, 18)
+		or Color3.fromRGB(255, 255, 255)
+end
+
 local function tween(inst, t, props)
 	local tw = TweenService:Create(inst, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
 	tw:Play()
@@ -799,7 +805,7 @@ function MainUI.new(options)
 			BackgroundColor3 = THEME.accent,
 			Text = tostring(opts.ConfirmText or "Confirm"),
 			TextSize = 13,
-			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextColor3 = contrastOn(THEME.accent),
 			Font = Enum.Font.GothamBold,
 			AutoButtonColor = false,
 			ZIndex = 92,
@@ -1067,7 +1073,7 @@ function MainUI.new(options)
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = val and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
 				Size = UDim2.new(0, 14, 0, 14),
-				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundColor3 = val and contrastOn(THEME.accent) or Color3.new(1, 1, 1),
 				BorderSizePixel = 0,
 			}, sw)
 			round(knob, 7)
@@ -1076,7 +1082,10 @@ function MainUI.new(options)
 				val = v == true
 				if flag then cfg:Set(flag, val) end
 				tween(sw, 0.15, { BackgroundColor3 = val and THEME.accent or THEME.btn })
-				tween(knob, 0.15, { Position = val and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) })
+				tween(knob, 0.15, {
+					Position = val and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+					BackgroundColor3 = val and contrastOn(THEME.accent) or Color3.new(1, 1, 1),
+				})
 				if fire and not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, val)
 				end
@@ -1279,7 +1288,7 @@ function MainUI.new(options)
 							BackgroundColor3 = isSel and THEME.accent or THEME.btn,
 							Text = (isMulti and (isSel and "[x] " or "[ ] ") or "  ") .. label,
 							TextSize = 12,
-							TextColor3 = isSel and Color3.new(1, 1, 1) or THEME.text,
+							TextColor3 = isSel and contrastOn(THEME.accent) or THEME.text,
 							TextXAlignment = Enum.TextXAlignment.Left,
 							Font = isSel and Enum.Font.GothamBold or Enum.Font.Gotham,
 							AutoButtonColor = false,
