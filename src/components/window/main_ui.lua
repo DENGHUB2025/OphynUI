@@ -1919,6 +1919,37 @@ function MainUI.new(options)
 		return tab
 	end
 
+	-- Built-in Settings tab template (returns tab so scripts can append AntiAFK, Black/White Screen, etc.)
+	function window:AddSettingsTab(sopts)
+		sopts = type(sopts) == "table" and sopts or {}
+		local tab = window:Tab({
+			Title = sopts.Title or "Settings",
+			Icon = sopts.Icon,
+		})
+		tab:Section("UI Controls")
+		tab:Toggle({
+			Title = "Floating Toggle Button",
+			Flag = "__floatingToggle",
+			Default = window:GetFloatingToggle(),
+			Callback = function(v)
+				window:SetFloatingToggle(v)
+			end,
+		})
+		tab:Keybind({
+			Title = "Hide / Show UI",
+			Flag = "__toggleKey",
+			Default = toggleKey,
+			IsToggleKey = true,
+		})
+		tab:Button({
+			Title = "Unload UI",
+			Callback = function()
+				window:Unload()
+			end,
+		})
+		return tab
+	end
+
 	return window
 end
 
