@@ -8322,7 +8322,8 @@ function Jnkie:CheckKey(key)
 	if not lib then
 		return { valid = false, error = self.loadError or "SDK_LOAD_FAILED" }
 	end
-	local ok, result = pcall(lib.check_key, key)
+	local sendKey = (type(key) == "string" and key ~= "") and key or "keyless"
+	local ok, result = pcall(lib.check_key, sendKey)
 	if not ok then
 		return { valid = false, error = tostring(result) }
 	end
