@@ -529,8 +529,8 @@ function MainUI.new(options)
 
 	local fab = make("TextButton", {
 		Name = "FloatingToggle",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 16, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.new(0, 16, 0.5, -30),
 		Size = UDim2.new(0, 60, 0, 60),
 		BackgroundColor3 = THEME.card,
 		BackgroundTransparency = toggleIcon and 1 or 0,
@@ -576,12 +576,11 @@ function MainUI.new(options)
 			if delta.Magnitude > 6 then
 				fabMoved = true
 			end
-			local cam = workspace.CurrentCamera
-			local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-			local pad = 8
-			local halfH = fab.AbsoluteSize.Y * 0.5
-			local newX = math.clamp(fabOrigin.X.Offset + delta.X, pad, math.max(pad, vp.X - fab.AbsoluteSize.X - pad))
-			local newY = math.clamp((vp.Y * fabOrigin.Y.Scale) + fabOrigin.Y.Offset + delta.Y, halfH + pad, math.max(halfH + pad, vp.Y - halfH - pad))
+			local area = gui.AbsoluteSize
+			local pad = 5
+			local w, h = fab.AbsoluteSize.X, fab.AbsoluteSize.Y
+			local newX = math.clamp(fabOrigin.X.Offset + delta.X, pad, math.max(pad, area.X - w - pad))
+			local newY = math.clamp((area.Y * fabOrigin.Y.Scale) + fabOrigin.Y.Offset + delta.Y, pad, math.max(pad, area.Y - h - pad))
 			fab.Position = UDim2.new(0, newX, 0, newY)
 		end
 	end))
