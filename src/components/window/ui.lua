@@ -3085,7 +3085,12 @@ markTitleFont(hubTitle)
 		task.spawn(switchTheme)
 	end)
 
+	local env = (type(getgenv) == "function" and getgenv()) or _G
+	if env.__OphynKeySystem and env.__OphynKeySystem.Parent then
+		pcall(function() env.__OphynKeySystem:Destroy() end)
+	end
 	root.Parent = game:GetService("CoreGui")
+	env.__OphynKeySystem = root
 
 	local function snap()
 		if snapLocked then
