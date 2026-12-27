@@ -2713,7 +2713,7 @@ markTitleFont(hubTitle)
 		end
 
 		local key = keyBox.Text:match("^%s*(.-)%s*$")
-		if key == "" then
+		if key == "" and #API_SERVICES == 0 then
 			notify("Empty key", "Paste your key in the box first.", "warn", "key")
 			return
 		end
