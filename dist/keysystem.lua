@@ -7280,6 +7280,9 @@ markTitleFont(hubTitle)
 	if env.__OphynKeySystem and env.__OphynKeySystem.Parent then
 		pcall(function() env.__OphynKeySystem:Destroy() end)
 	end
+	if type(env.__OphynMainUI) == "table" and type(env.__OphynMainUI.Unload) == "function" then
+		pcall(env.__OphynMainUI.Unload, env.__OphynMainUI)
+	end
 	root.Parent = game:GetService("CoreGui")
 	env.__OphynKeySystem = root
 
