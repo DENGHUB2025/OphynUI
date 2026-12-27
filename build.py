@@ -4,9 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
-OUT = ROOT / "dist" / "main.lua"
+OUT_KEYSYSTEM = ROOT / "dist" / "keysystem.lua"
+OUT_MAIN = ROOT / "dist" / "main.lua"
 
-ENTRY = "components/window/ui"
+ENTRY_KEYSYSTEM = "components/window/ui"
+ENTRY_MAIN = "components/window/main_ui"
 
 HEADER = """\
 local __modules = {}
@@ -93,18 +95,27 @@ return KeySystem
 """
 
 
-def main():
+def build_modules():
     parts = [HEADER]
     for file in sorted(SRC.rglob("*.lua")):
         name = file.relative_to(SRC).with_suffix("").as_posix()
         source = file.read_text(encoding="utf-8").rstrip() + "\n"
         parts.append(f'\n__modules["{name}"] = function()\n{source}end\n')
+    return "".join(parts)
 
-    parts.append(FOOTER.replace("__ENTRY__", ENTRY))
 
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text("".join(parts), encoding="utf-8")
-    print(f"ok -> {OUT.relative_to(ROOT)} ({OUT.stat().st_size} bytes)")
+def main():
+    body = build_modules()
+    OUT_KEYSYSTEM.parent.mkdir(exist_ok=True)
+
+    # 1. KeySystem bundle
+    OUT_KEYSYSTEM.write_text(body + FOOTER.replace("__ENTRY__", ENTRY_KEYSYSTEM), encoding="utf-8")
+    print(f"ok -> {OUT_KEYSYSTEM.relative_to(ROOT)} ({OUT_KEYSYSTEM.stat().st_size} bytes)")
+
+    # 2. Standalone Main UI bundle
+    main_footer = f'\nreturn import("{ENTRY_MAIN}")\n'
+    OUT_MAIN.write_text(body + main_footer, encoding="utf-8")
+    print(f"ok -> {OUT_MAIN.relative_to(ROOT)} ({OUT_MAIN.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
