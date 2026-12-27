@@ -1919,13 +1919,18 @@ function MainUI.new(options)
 		return tab
 	end
 
-	-- Built-in Settings tab template (returns tab so scripts can append AntiAFK, Black/White Screen, etc.)
+	-- Built-in Settings tab template (returns tab so scripts can append more options)
 	function window:AddSettingsTab(sopts)
 		sopts = type(sopts) == "table" and sopts or {}
+		local RunService = game:GetService("RunService")
+		local VirtualUser = game:GetService("VirtualUser")
+		local LocalPlayer = game:GetService("Players").LocalPlayer
+
 		local tab = window:Tab({
 			Title = sopts.Title or "Settings",
 			Icon = sopts.Icon,
 		})
+
 		tab:Section("UI Controls")
 		tab:Toggle({
 			Title = "Floating Toggle Button",
@@ -1947,6 +1952,102 @@ function MainUI.new(options)
 				window:Unload()
 			end,
 		})
+
+		-- Anti-AFK (Virtual Right-Click via VirtualUser, safe for PC & Mobile)
+		tab:Section("Performance & AFK")
+		local afkEnabled = false
+		local afkConn
+		local function sendAntiAfk()
+			pcall(function()
+				local cam = workspace.CurrentCamera
+				local cf = (cam and cam.CFrame) or CFrame.new()
+				VirtualUser:CaptureController()
+				VirtualUser:Button2Down(Vector2.new(0, 0), cf)
+				task.wait(0.05)
+				VirtualUser:Button2Up(Vector2.new(0, 0), cf)
+			end)
+		end
+		if LocalPlayer then
+			afkConn = LocalPlayer.Idled:Connect(function()
+				if afkEnabled and not window.Unloaded then
+					sendAntiAfk()
+				end
+			end)
+			track(afkConn)
+		end
+		tab:Toggle({
+			Title = "Anti AFK",
+			Flag = "__antiAfk",
+			Default = cfg:Get("__antiAfk", false),
+			Callback = function(v)
+				afkEnabled = v == true
+				cfg:Set("__antiAfk", afkEnabled)
+			end,
+		})
+
+		-- Black Screen / White Screen (CPU/GPU saver)
+		local blackGui
+		local function setBlackScreen(on)
+			if on then
+				if not blackGui then
+					blackGui = make("ScreenGui", {
+						Name = "OphynBlackScreen",
+						IgnoreGuiInset = true,
+						ResetOnSpawn = false,
+						DisplayOrder = 1,
+					}, CoreGui)
+					make("Frame", {
+						Size = UDim2.new(1, 0, 1, 0),
+						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+						BorderSizePixel = 0,
+					}, blackGui)
+				end
+				blackGui.Enabled = true
+				pcall(function() RunService:Set3dRenderingEnabled(false) end)
+			else
+				if blackGui then blackGui.Enabled = false end
+				pcall(function() RunService:Set3dRenderingEnabled(true) end)
+			end
+		end
+
+		local whiteOn = false
+		local blackOn = false
+		tab:Toggle({
+			Title = "White Screen (3D Off)",
+			Flag = "__whiteScreen",
+			Default = false,
+			Callback = function(v)
+				whiteOn = v == true
+				if whiteOn then
+					if blackGui then blackGui.Enabled = false end
+					pcall(function() RunService:Set3dRenderingEnabled(false) end)
+				elseif not blackOn then
+					pcall(function() RunService:Set3dRenderingEnabled(true) end)
+				end
+			end,
+		})
+		tab:Toggle({
+			Title = "Black Screen (3D Off)",
+			Flag = "__blackScreen",
+			Default = false,
+			Callback = function(v)
+				blackOn = v == true
+				setBlackScreen(blackOn)
+				if not blackOn and whiteOn then
+					pcall(function() RunService:Set3dRenderingEnabled(false) end)
+				end
+			end,
+		})
+
+		window:OnUnload(function()
+			afkEnabled = false
+			if blackGui then
+				pcall(function() blackGui:Destroy() end)
+				blackGui = nil
+			end
+			pcall(function() RunService:Set3dRenderingEnabled(true) end)
+		end)
+
 		return tab
 	end
 
