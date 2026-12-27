@@ -692,6 +692,13 @@ function MainUI.new(options)
 	end))
 
 	-- Floating Toggle Button (Mobile / Touch friendly, shown when main UI is hidden)
+	local rawToggleIcon = options.ToggleIcon or options.Logo or env.__OphynLogo
+	local toggleIcon = nil
+	if rawToggleIcon and tostring(rawToggleIcon) ~= "" then
+		local s = tostring(rawToggleIcon)
+		toggleIcon = s:match("^%d+$") and ("rbxassetid://" .. s) or s
+	end
+
 	local fab = make("TextButton", {
 		Name = "FloatingToggle",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -700,7 +707,7 @@ function MainUI.new(options)
 		BackgroundColor3 = THEME.card,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
-		Text = "UI",
+		Text = toggleIcon and "" or "UI",
 		TextSize = 13,
 		TextColor3 = THEME.accent,
 		FontFace = FONT_BOLD,
@@ -711,6 +718,18 @@ function MainUI.new(options)
 	bind(fab, "TextColor3", "accent")
 	local fabStroke = round(fab, 22, THEME.accent)
 	bind(fabStroke, "Color", "accent")
+	if toggleIcon then
+		local fabImg = make("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, 28, 0, 28),
+			BackgroundTransparency = 1,
+			Image = toggleIcon,
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 96,
+		}, fab)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, fabImg)
+	end
 
 	local fabDragging, fabMoved = false, false
 	local fabStart, fabOrigin
@@ -5230,6 +5249,7 @@ function UI.new(options)
 	local HUB_SUBTITLE = tostring(cfg.Description)
 	local FOLDER = cfg.Folder
 	local LOGO = assetId(cfg.Logo) or Images.LOGO
+	env.__OphynLogo = LOGO
 
 	-- Preloads every icon (+ the logo) as early as possible. The Key System content
 	-- only becomes visible/interactive once this finishes (see `iconsPreloaded`
