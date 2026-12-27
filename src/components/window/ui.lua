@@ -3023,6 +3023,29 @@ markTitleFont(hubTitle)
 			task.wait(0.8)
 			cdBanner.Visible = false
 			runKeyCheck(SAVED_KEY, true)
+		elseif #API_SERVICES > 0 and not checkingKey then
+			-- Auto-check provider-side keyless (e.g. Junkie weekend KEYLESS)
+			task.spawn(function()
+				local ok, valid = pcall(validateKey, "")
+				if ok and valid and not state.closing and not checkingKey then
+					local sec = tonumber(KL.countdown) or 3
+					setControlsDisabled(true)
+					cdBanner.Visible = true
+					cdBarFill.Size = UDim2.new(1, 0, 1, 0)
+					tween(cdBarFill, sec, { Size = UDim2.new(0, 0, 1, 0) }, Enum.EasingStyle.Linear)
+					for i = sec, 1, -1 do
+						if state.closing or checkingKey then break end
+						cdLabel.Text = "Keyless — Loading in " .. tostring(i) .. "s..."
+						task.wait(1)
+					end
+					cdBanner.Visible = false
+					if not state.closing and not checkingKey then
+						runKeyCheck("")
+					else
+						setControlsDisabled(false)
+					end
+				end
+			end)
 		end
 	end)
 
