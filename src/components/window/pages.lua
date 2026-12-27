@@ -214,7 +214,7 @@ function Pages.new(ctx)
 		Name = "Page2",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, H),
-		Size = UDim2.new(0, W, 0, H),
+		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Visible = false,
@@ -223,7 +223,7 @@ function Pages.new(ctx)
 	-- Topbar: logo + title on the left, back arrow + close on the right
 	local topbar = make("Frame", {
 		Name = "Topbar",
-		Size = UDim2.new(0, W, 0, TOPBAR_H),
+		Size = UDim2.new(1, 0, 0, TOPBAR_H),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 	}, page)
@@ -369,7 +369,7 @@ function Pages.new(ctx)
 		sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
 		if row then
 			sidebar.Position = UDim2.new(0, 0, 0, TOPBAR_H)
-			sidebar.Size = UDim2.new(0, W, 0, TABS_BAR_H)
+			sidebar.Size = UDim2.new(1, 0, 0, TABS_BAR_H)
 			sidebar.ScrollingDirection = Enum.ScrollingDirection.X
 			sidebar.AutomaticCanvasSize = Enum.AutomaticSize.X
 			sideLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -380,10 +380,10 @@ function Pages.new(ctx)
 			sidePadding.PaddingRight = UDim.new(0, 12)
 
 			holder.Position = UDim2.new(0, 0, 0, TOPBAR_H + TABS_BAR_H + 1)
-			holder.Size = UDim2.new(0, W, 0, H - TOPBAR_H - TABS_BAR_H - 1)
+			holder.Size = UDim2.new(1, 0, 1, -(TOPBAR_H + TABS_BAR_H + 1))
 		else
 			sidebar.Position = UDim2.new(0, 0, 0, TOPBAR_H + 1)
-			sidebar.Size = UDim2.new(0, SIDE_W, 0, H - TOPBAR_H - 1)
+			sidebar.Size = UDim2.new(0, SIDE_W, 1, -(TOPBAR_H + 1))
 			sidebar.ScrollingDirection = Enum.ScrollingDirection.Y
 			sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
 			sideLayout.FillDirection = Enum.FillDirection.Vertical
@@ -394,7 +394,7 @@ function Pages.new(ctx)
 			sidePadding.PaddingRight = UDim.new(0, 10)
 
 			holder.Position = UDim2.new(0, SIDE_W + 1, 0, TOPBAR_H + 1)
-			holder.Size = UDim2.new(0, W - SIDE_W - 1, 0, H - TOPBAR_H - 1)
+			holder.Size = UDim2.new(1, -(SIDE_W + 1), 1, -(TOPBAR_H + 1))
 		end
 
 		for _, tab in ipairs(tabs) do

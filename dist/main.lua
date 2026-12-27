@@ -954,7 +954,7 @@ function Pages.new(ctx)
 		Name = "Page2",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, H),
-		Size = UDim2.new(0, W, 0, H),
+		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Visible = false,
@@ -963,7 +963,7 @@ function Pages.new(ctx)
 	-- Topbar: logo + title on the left, back arrow + close on the right
 	local topbar = make("Frame", {
 		Name = "Topbar",
-		Size = UDim2.new(0, W, 0, TOPBAR_H),
+		Size = UDim2.new(1, 0, 0, TOPBAR_H),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 	}, page)
@@ -1109,7 +1109,7 @@ function Pages.new(ctx)
 		sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
 		if row then
 			sidebar.Position = UDim2.new(0, 0, 0, TOPBAR_H)
-			sidebar.Size = UDim2.new(0, W, 0, TABS_BAR_H)
+			sidebar.Size = UDim2.new(1, 0, 0, TABS_BAR_H)
 			sidebar.ScrollingDirection = Enum.ScrollingDirection.X
 			sidebar.AutomaticCanvasSize = Enum.AutomaticSize.X
 			sideLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -1120,10 +1120,10 @@ function Pages.new(ctx)
 			sidePadding.PaddingRight = UDim.new(0, 12)
 
 			holder.Position = UDim2.new(0, 0, 0, TOPBAR_H + TABS_BAR_H + 1)
-			holder.Size = UDim2.new(0, W, 0, H - TOPBAR_H - TABS_BAR_H - 1)
+			holder.Size = UDim2.new(1, 0, 1, -(TOPBAR_H + TABS_BAR_H + 1))
 		else
 			sidebar.Position = UDim2.new(0, 0, 0, TOPBAR_H + 1)
-			sidebar.Size = UDim2.new(0, SIDE_W, 0, H - TOPBAR_H - 1)
+			sidebar.Size = UDim2.new(0, SIDE_W, 1, -(TOPBAR_H + 1))
 			sidebar.ScrollingDirection = Enum.ScrollingDirection.Y
 			sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
 			sideLayout.FillDirection = Enum.FillDirection.Vertical
@@ -1134,7 +1134,7 @@ function Pages.new(ctx)
 			sidePadding.PaddingRight = UDim.new(0, 10)
 
 			holder.Position = UDim2.new(0, SIDE_W + 1, 0, TOPBAR_H + 1)
-			holder.Size = UDim2.new(0, W - SIDE_W - 1, 0, H - TOPBAR_H - 1)
+			holder.Size = UDim2.new(1, -(SIDE_W + 1), 1, -(TOPBAR_H + 1))
 		end
 
 		for _, tab in ipairs(tabs) do
@@ -2499,12 +2499,7 @@ local GLOW = Images.GLOW
 local CLOSE_ICON = Images.CLOSE_ICON
 local MOON_ICON = Images.MOON_ICON
 
-local FINAL_W, FINAL_H = 460, 260
-local function getResponsiveScale()
-	local cam = workspace.CurrentCamera
-	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-	return math.clamp(math.min((vp.X * 0.5) / FINAL_W, (vp.Y * 0.5) / FINAL_H), 0.85, 1.15)
-end
+local FINAL_W, FINAL_H = 560, 380
 
 local NOTIF_W, NOTIF_H = 300, 70
 local NOTIF_TRANSPARENCY = 0.28
@@ -5633,14 +5628,9 @@ markTitleFont(hubTitle)
 			end
 		end)
 
-		-- Bottom-right resize handle (scales entire UI proportionally via UIScale)
-		local uiScale = main:FindFirstChildOfClass("UIScale")
-		if not uiScale then
-			uiScale = make("UIScale", { Scale = getResponsiveScale() }, main)
-		end
-
+		-- Bottom-right resize handle (resizes window bounds so more content fits at 1x crisp scale)
 		local resizing = false
-		local resizeStart, resizeStartScale
+		local resizeStart, resizeStartSize
 		local resizeHandle = make("TextButton", {
 			Name = "ResizeHandle",
 			AnchorPoint = Vector2.new(1, 1),
@@ -5664,7 +5654,7 @@ markTitleFont(hubTitle)
 				resizing = true
 				snapLocked = true
 				resizeStart = input.Position
-				resizeStartScale = uiScale.Scale
+				resizeStartSize = main.Size
 			end
 		end)
 
@@ -5674,11 +5664,11 @@ markTitleFont(hubTitle)
 			end
 			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 				local delta = input.Position - resizeStart
-				local d = (delta.X / FINAL_W + delta.Y / FINAL_H) * 0.5
 				local cam = workspace.CurrentCamera
 				local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-				local maxScale = math.clamp(math.min((vp.X - 32) / FINAL_W, (vp.Y - 32) / FINAL_H), 1.0, 2.2)
-				uiScale.Scale = math.clamp(resizeStartScale + d, 0.75, maxScale)
+				local newW = math.clamp(resizeStartSize.X.Offset + delta.X, 460, math.max(460, vp.X - 32))
+				local newH = math.clamp(resizeStartSize.Y.Offset + delta.Y, 260, math.max(260, vp.Y - 32))
+				main.Size = UDim2.new(0, newW, 0, newH)
 			end
 		end)
 
