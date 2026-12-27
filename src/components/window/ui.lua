@@ -2477,7 +2477,7 @@ markTitleFont(hubTitle)
 			b.frame.Size = UDim2.new(0, 0, 0, 3)
 		end
 		checkText.TextTransparency = 1
-		checkText.Position = UDim2.new(0, 0, 0, 162)
+		checkText.Position = UDim2.new(0, 0, 0, 222)
 		fade(ringItems, 0)
 	end
 
@@ -2626,7 +2626,7 @@ markTitleFont(hubTitle)
 		end
 
 		task.wait(isSavedKey and 0.2 or 1)
-		tween(checkText, 0.3, { TextTransparency = 0, Position = UDim2.new(0, 0, 0, 156) }, Enum.EasingStyle.Quint)
+		tween(checkText, 0.3, { TextTransparency = 0, Position = UDim2.new(0, 0, 0, 212) }, Enum.EasingStyle.Quint)
 		task.wait(isSavedKey and 0.35 or 1)
 
 		snapLocked = true
