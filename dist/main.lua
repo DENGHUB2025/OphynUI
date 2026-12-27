@@ -1545,12 +1545,18 @@ function MainUI.new(options)
 				color = Color3.fromRGB(saved.r, saved.g, saved.b)
 			end
 			local SWATCHES = {
-				Color3.fromRGB(34, 197, 94),
-				Color3.fromRGB(14, 165, 233),
-				Color3.fromRGB(244, 63, 94),
+				Color3.fromRGB(239, 68, 68),
+				Color3.fromRGB(249, 115, 22),
 				Color3.fromRGB(245, 158, 11),
+				Color3.fromRGB(234, 179, 8),
+				Color3.fromRGB(34, 197, 94),
+				Color3.fromRGB(20, 184, 166),
+				Color3.fromRGB(14, 165, 233),
+				Color3.fromRGB(59, 130, 246),
 				Color3.fromRGB(168, 85, 247),
+				Color3.fromRGB(236, 72, 153),
 				Color3.fromRGB(244, 244, 245),
+				Color3.fromRGB(113, 113, 122),
 			}
 			local idx = 1
 
@@ -1590,7 +1596,7 @@ function MainUI.new(options)
 			local cpOpen = false
 			local cpPop = make("Frame", {
 				Name = "ColorPickerPopup",
-				Size = UDim2.new(0, 220, 0, 152),
+				Size = UDim2.new(0, 220, 0, 184),
 				BackgroundColor3 = THEME.card,
 				BorderSizePixel = 0,
 				Visible = false,
@@ -1604,18 +1610,22 @@ function MainUI.new(options)
 			local gVal = math.floor(color.G * 255 + 0.5)
 			local bVal = math.floor(color.B * 255 + 0.5)
 
-			local hexLbl = make("TextLabel", {
+			local hexLbl = make("TextBox", {
 				Position = UDim2.new(0, 10, 0, 8),
-				Size = UDim2.new(1, -20, 0, 18),
-				BackgroundTransparency = 1,
+				Size = UDim2.new(1, -20, 0, 22),
+				BackgroundColor3 = THEME.btn,
 				Text = string.format("#%02X%02X%02X", rVal, gVal, bVal),
+				PlaceholderText = "#RRGGBB",
 				TextSize = 12,
 				TextColor3 = THEME.text,
-				TextXAlignment = Enum.TextXAlignment.Left,
+				TextXAlignment = Enum.TextXAlignment.Center,
 				Font = Enum.Font.GothamBold,
+				ClearTextOnFocus = false,
 				ZIndex = 61,
 			}, cpPop)
+			bind(hexLbl, "BackgroundColor3", "btn")
 			bind(hexLbl, "TextColor3", "text")
+			round(hexLbl, 5, THEME.stroke)
 
 			local function applyColor(c)
 				color = c
@@ -1632,13 +1642,26 @@ function MainUI.new(options)
 				end
 			end
 
+			hexLbl.FocusLost:Connect(function()
+				local h = hexLbl.Text:gsub("#", ""):match("^(%x%x%x%x%x%x)$")
+				if h then
+					applyColor(Color3.fromRGB(tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16)))
+				else
+					hexLbl.Text = string.format("#%02X%02X%02X", rVal, gVal, bVal)
+				end
+			end)
+
 			local swatchRow = make("Frame", {
-				Position = UDim2.new(0, 10, 0, 30),
-				Size = UDim2.new(1, -20, 0, 20),
+				Position = UDim2.new(0, 10, 0, 34),
+				Size = UDim2.new(1, -20, 0, 44),
 				BackgroundTransparency = 1,
 				ZIndex = 61,
 			}, cpPop)
-			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, swatchRow)
+			make("UIGridLayout", {
+				CellSize = UDim2.new(0, 28, 0, 19),
+				CellPadding = UDim2.new(0, 6, 0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, swatchRow)
 			for _, sc in ipairs(SWATCHES) do
 				local sb = make("TextButton", {
 					Size = UDim2.new(0, 22, 0, 20),
@@ -1706,16 +1729,16 @@ function MainUI.new(options)
 				end))
 			end
 
-			rgbSlider(60, "R", function() return rVal end, function(v) rVal = v end, Color3.fromRGB(239, 68, 68))
-			rgbSlider(88, "G", function() return gVal end, function(v) gVal = v end, Color3.fromRGB(34, 197, 94))
-			rgbSlider(116, "B", function() return bVal end, function(v) bVal = v end, Color3.fromRGB(59, 130, 246))
+			rgbSlider(88, "R", function() return rVal end, function(v) rVal = v end, Color3.fromRGB(239, 68, 68))
+			rgbSlider(116, "G", function() return gVal end, function(v) gVal = v end, Color3.fromRGB(34, 197, 94))
+			rgbSlider(144, "B", function() return bVal end, function(v) bVal = v end, Color3.fromRGB(59, 130, 246))
 
 			swatch.MouseButton1Click:Connect(function()
 				cpOpen = not cpOpen
 				if cpOpen then
 					local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
 					local x = math.clamp(swatch.AbsolutePosition.X + swatch.AbsoluteSize.X + 8, 10, math.max(10, vp.X - 230))
-					local y = math.clamp(swatch.AbsolutePosition.Y - 40, 10, math.max(10, vp.Y - 162))
+					local y = math.clamp(swatch.AbsolutePosition.Y - 40, 10, math.max(10, vp.Y - 194))
 					cpPop.Position = UDim2.new(0, x, 0, y)
 				end
 				cpPop.Visible = cpOpen
@@ -7348,12 +7371,20 @@ markTitleFont(hubTitle)
 
 		if KEYLESS then
 			if KL.autoconfirm and not checkingKey then
-				task.wait(0.15)
-				runKeyCheck("") -- the Callback receives an empty key in keyless mode
+				local sec = tonumber(KL.countdown) or 3
+				for i = sec, 1, -1 do
+					if state.closing then return end
+					notify("Keyless Mode", "Loading script in " .. tostring(i) .. "s...", "info", "key")
+					task.wait(1)
+				end
+				if not state.closing and not checkingKey then
+					runKeyCheck("") -- the Callback receives an empty key in keyless mode
+				end
 			end
 		elseif SAVED_KEY and not checkingKey then
 			keyBox.Text = SAVED_KEY
-			task.wait(0.15)
+			notify("Key Found", "Verifying saved key...", "info", "key")
+			task.wait(0.6)
 			runKeyCheck(SAVED_KEY, true)
 		end
 	end)

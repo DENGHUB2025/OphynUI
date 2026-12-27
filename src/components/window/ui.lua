@@ -3228,12 +3228,20 @@ markTitleFont(hubTitle)
 
 		if KEYLESS then
 			if KL.autoconfirm and not checkingKey then
-				task.wait(0.15)
-				runKeyCheck("") -- the Callback receives an empty key in keyless mode
+				local sec = tonumber(KL.countdown) or 3
+				for i = sec, 1, -1 do
+					if state.closing then return end
+					notify("Keyless Mode", "Loading script in " .. tostring(i) .. "s...", "info", "key")
+					task.wait(1)
+				end
+				if not state.closing and not checkingKey then
+					runKeyCheck("") -- the Callback receives an empty key in keyless mode
+				end
 			end
 		elseif SAVED_KEY and not checkingKey then
 			keyBox.Text = SAVED_KEY
-			task.wait(0.15)
+			notify("Key Found", "Verifying saved key...", "info", "key")
+			task.wait(0.6)
 			runKeyCheck(SAVED_KEY, true)
 		end
 	end)
