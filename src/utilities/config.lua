@@ -17,16 +17,22 @@ local function sanitizeName(name)
 	return s ~= "" and s or "default"
 end
 
-function Config.new(folderName)
+function Config.new(folderName, folderGame)
 	local lp = Players.LocalPlayer
 	local rawName = (lp and lp.Name) or "Guest"
 	local username = sanitizeName(rawName)
 	local base = tostring(folderName or "OphynUI")
-	local dir = base .. "/configs"
+	local sub = ""
+	if folderGame ~= nil then
+		sub = tostring(folderGame):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\\/:*?\"<>|]", "_")
+	end
+	local gameFolder = sub ~= "" and (base .. "/" .. sub) or nil
+	local dir = (gameFolder or base) .. "/configs"
 	local path = dir .. "/" .. username .. ".json"
 
 	local self = setmetatable({
 		folder = base,
+		gameFolder = gameFolder,
 		dir = dir,
 		profile = username,
 		path = path,
@@ -69,6 +75,9 @@ function Config:Save(immediate)
 		local ok = pcall(function()
 			if not isfolder(self.folder) then
 				makefolder(self.folder)
+			end
+			if self.gameFolder and not isfolder(self.gameFolder) then
+				makefolder(self.gameFolder)
 			end
 			if not isfolder(self.dir) then
 				makefolder(self.dir)

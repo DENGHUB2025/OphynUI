@@ -40,6 +40,7 @@ KeySystem.new({
     Logo = "rbxassetid://111673746737789",
     Theme = "Plant-Dark",
     Folder = "MyHub",
+    FolderGame = "MyGame",
 
     getkey = true,
     Intro = "true",
@@ -77,6 +78,7 @@ KeySystem.new({
             Subtitle = "Hub Panel",
             Version = "1.0.0",
             Folder = "MyHub",
+    FolderGame = "MyGame",
             Width = 600,
             Height = 400,
             Keybind = Enum.KeyCode.LeftControl,
@@ -176,7 +178,7 @@ KeySystem.new({
 | `tab:Clear()` / `tab:Destroy()` | Clear elements in tab or remove tab |
 
 ### Config Manager (`src/utilities/config.lua`)
-Default path: `<Folder>/configs/<Username>.json`
+Default path: `<Folder>/configs/<Username>.json` (or `<Folder>/<FolderGame>/configs/<Username>.json` when `FolderGame` is set)
 - `Config:Get(key, default)`
 - `Config:Set(key, value, immediate)` — debounced (`0.25s`) unless `immediate = true`
 - `Config:Save(immediate)` / `Config:Load()`
@@ -195,6 +197,7 @@ Default path: `<Folder>/configs/<Username>.json`
 | `Subtitle` | `string` | `nil` | Optional subtitle next to title |
 | `Version` | `string` | `nil` | Optional version badge |
 | `Folder` | `string` | `"OphynUI"` | Config folder (`<Folder>/configs/<Username>.json`) |
+| `FolderGame` | `string` | `""` | Optional game subfolder (`<Folder>/<FolderGame>/configs/<Username>.json`) |
 | `Name` | `string` | `"OphynMainUI"` | `ScreenGui` name |
 | `Width` | `number` | `600` | Initial width (`460`–`760`) |
 | `Height` | `number` | `400` | Initial height (`280`–`520`) |

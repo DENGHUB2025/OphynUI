@@ -258,6 +258,7 @@ KeySystem.new({
     Logo = "rbxassetid://111673746737789",
     Theme = "Plant-Dark",
     Folder = "MyHub",
+    FolderGame = "MyGame",
 
     getkey = true,
     Intro = "true",
@@ -295,6 +296,7 @@ KeySystem.new({
             Subtitle = "Hub Panel",
             Version = "1.0.0",
             Folder = "MyHub",
+    FolderGame = "MyGame",
             Width = 600,
             Height = 400,
             Keybind = Enum.KeyCode.LeftControl,
@@ -403,7 +405,7 @@ KeySystem.new({
 
     <section id="config">
       <h2>Config Manager</h2>
-      <p>เก็บไฟล์ JSON ที่ <code>&lt;Folder&gt;/configs/&lt;Username&gt;.json</code> พร้อม debounce <code>0.25s</code></p>
+      <p>เก็บไฟล์ JSON ที่ <code>&lt;Folder&gt;/configs/&lt;Username&gt;.json</code> (หรือ <code>&lt;Folder&gt;/&lt;FolderGame&gt;/configs/&lt;Username&gt;.json</code> เมื่อตั้ง <code>FolderGame</code>) พร้อม debounce <code>0.25s</code></p>
       <div class="card">
         <div class="card-title">Methods ใน <code>src/utilities/config.lua</code></div>
         <p style="margin:0">
@@ -423,6 +425,7 @@ KeySystem.new({
           <tr><td><code>Subtitle</code></td><td><code>string</code></td><td><code>nil</code></td><td>ข้อความรองข้างชื่อหัวหน้าต่าง</td></tr>
           <tr><td><code>Version</code></td><td><code>string</code></td><td><code>nil</code></td><td>ป้ายเวอร์ชัน</td></tr>
           <tr><td><code>Folder</code></td><td><code>string</code></td><td><code>"OphynUI"</code></td><td>โฟลเดอร์เก็บ config (<code>&lt;Folder&gt;/configs/&lt;Username&gt;.json</code>)</td></tr>
+          <tr><td><code>FolderGame</code></td><td><code>string</code></td><td><code>""</code></td><td>โฟลเดอร์ย่อยแยกตามเกมสำหรับ Main UI (<code>&lt;Folder&gt;/&lt;FolderGame&gt;/configs/&lt;Username&gt;.json</code>)</td></tr>
           <tr><td><code>Name</code></td><td><code>string</code></td><td><code>"OphynMainUI"</code></td><td>ชื่อ <code>ScreenGui</code></td></tr>
           <tr><td><code>Width</code> / <code>Height</code></td><td><code>number</code></td><td><code>600</code> / <code>400</code></td><td>ขนาดเริ่มต้น (Width <code>460–760</code>, Height <code>280–520</code>)</td></tr>
           <tr><td><code>Keybind</code></td><td><code>Enum.KeyCode</code></td><td><code>LeftControl</code></td><td>ปุ่มลัดสำหรับซ่อน/แสดง UI</td></tr>

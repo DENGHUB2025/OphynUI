@@ -55,7 +55,7 @@ function MainUI.new(options)
 		pcall(env.__OphynMainUI.Unload, env.__OphynMainUI)
 	end
 
-	local cfg = Config.new(options.Folder or "OphynUI")
+	local cfg = Config.new(options.Folder or "OphynUI", options.FolderGame)
 	local toggleKey = options.Keybind or Enum.KeyCode.LeftControl
 	local winW = math.clamp(tonumber(options.Width) or 600, 460, 760)
 	local winH = math.clamp(tonumber(options.Height) or 400, 280, 520)
