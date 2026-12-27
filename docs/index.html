@@ -403,6 +403,23 @@ KeySystem.new({
           <tr><td><code>FloatingToggle</code></td><td><code>boolean</code></td><td><code>true</code> (จำค่าใน config)</td><td>เปิด/ปิดปุ่ม Floating Toggle (แสดงตอนซ่อนหน้าต่างหลัก)</td></tr>
         </tbody>
       </table>
+      <h3><code>KeySystem.new(options)</code> (จาก <code>src/variables.lua</code>)</h3>
+      <table>
+        <thead><tr><th>Option</th><th>Type</th><th>Default</th><th>รายละเอียด</th></tr></thead>
+        <tbody>
+          <tr><td><code>Title</code> / <code>Description</code></td><td><code>string</code></td><td><code>"Ophyn"</code> / <code>"Key System"</code></td><td>ชื่อหัวและคำอธิบาย Key System</td></tr>
+          <tr><td><code>Logo</code></td><td><code>string</code> / <code>number</code></td><td><code>"rbxassetid://111673746737789"</code></td><td>โลโก้ Key System (เก็บลง <code>getgenv().__OphynLogo</code> อัตโนมัติ)</td></tr>
+          <tr><td><code>Theme</code> / <code>Folder</code></td><td><code>string</code></td><td><code>"Plant-Dark"</code> / <code>"Ophyn-KSY"</code></td><td>ธีมเริ่มต้น และโฟลเดอร์เก็บ key/theme</td></tr>
+          <tr><td><code>getkey</code></td><td><code>boolean</code></td><td><code>true</code></td><td>เปิด/ปิดปุ่ม Get a key</td></tr>
+          <tr><td><code>Intro</code> / <code>startintro_size</code> / <code>squareintro_time</code> / <code>squarecontorn</code></td><td><code>string</code> / <code>number</code></td><td><code>"true"</code> / <code>80</code> / <code>1.2</code> / <code>"true"</code></td><td>ตั้งค่า intro animation</td></tr>
+          <tr><td><code>Changelogocolor</code> / <code>Changeiconscolor</code> / <code>ChangeTheme</code></td><td><code>boolean</code> / <code>string</code></td><td><code>true</code> / <code>true</code> / <code>"true"</code></td><td>ปรับสี logo/icon ตามธีม และเปิด/ปิดปุ่มเปลี่ยนธีม</td></tr>
+          <tr><td><code>discord_link</code> / <code>website_link</code></td><td><code>string</code></td><td><code>""</code></td><td>ลิงก์ Discord และ Website</td></tr>
+          <tr><td><code>Discord</code> / <code>Website</code> / <code>Informations</code></td><td><code>"true"</code> / <code>"false"</code></td><td><code>"true"</code> / <code>"false"</code> / <code>"true"</code></td><td>แสดง/ซ่อนการ์ด Discord, Website, Informations</td></tr>
+          <tr><td><code>Keyless</code></td><td><code>table</code></td><td><code>{ enabled=false, disabletextbox=true, disablegetkey=true, showcard=true, autoconfirm=false }</code></td><td>ตั้งค่าโหมด Keyless</td></tr>
+          <tr><td><code>NotifStyle</code> / <code>TabsStyle</code></td><td><code>string</code></td><td><code>"1"</code> / <code>"1"</code></td><td>สไตล์แจ้งเตือน และตำแหน่ง tab (<code>"1"</code> ซ้าย, <code>"2"</code> แถวบน)</td></tr>
+          <tr><td><code>SupportedGames</code> / <code>Callback</code></td><td><code>table</code> / <code>function</code></td><td><code>{}</code> / —</td><td>รายชื่อเกมที่รองรับ และ callback หลังผ่าน key</td></tr>
+        </tbody>
+      </table>
       <h3>การตั้งค่า Icons (<code>src/utilities/lucide.lua</code>)</h3>
       <p>รองรับทั้ง <strong>Lucide icon name</strong> (โหลดและ cache ไว้ที่ <code>Ophyn-LucidePack.lua</code>) และ <strong>Roblox Asset ID</strong> เช่น <code>"rbxassetid://1234567890"</code></p>
       <p>รองรับ alias ชื่อเก่า เช่น <code>home</code> → <code>house</code>, <code>cog</code> → <code>settings</code>, <code>alert-triangle</code> → <code>triangle-alert</code>, <code>check-circle</code> → <code>circle-check</code>, <code>loader</code> → <code>loader-circle</code>, <code>edit</code> → <code>square-pen</code>, <code>trash</code> → <code>trash-2</code></p>

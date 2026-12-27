@@ -175,15 +175,31 @@ Default path: `<Folder>/configs/<Username>.json`
 | `ToggleIcon` | `string` / `number` | `options.Logo` | Override icon specifically for the Floating Toggle button |
 | `FloatingToggle` | `boolean` | `true` (saved in config) | Enable/disable Floating Toggle button (shown when main UI is hidden) |
 
-### `KeySystem.new(options)`
+### `KeySystem.new(options)` (from `src/variables.lua`)
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `Title` | `string` | — | Key System window title |
-| `Description` | `string` | — | Subtitle / description |
+| `Title` | `string` | `"Ophyn"` | Key System window title |
+| `Description` | `string` | `"Key System"` | Subtitle / description |
+| `Logo` | `string` / `number` | `"rbxassetid://111673746737789"` | Key System logo (also saved to `getgenv().__OphynLogo`) |
 | `Theme` | `string` | `"Plant-Dark"` | Any of the 13 theme presets |
-| `Folder` | `string` | `"OphynUI"` | Save folder for key & theme |
-| `ChangeTheme` | `"true"` / `boolean` | — | Enable theme switcher |
-| `Keyless` | `{ enabled, showcard }` | — | Optional keyless mode |
+| `Folder` | `string` | `"Ophyn-KSY"` | Save folder for key & theme |
+| `getkey` | `boolean` | `true` | Show/hide "Get a key" button |
+| `Intro` | `"true"` / `"false"` | `"true"` | Intro animation (`"false"` = fade-in/out) |
+| `startintro_size` | `number` | `80` | Initial intro square size |
+| `squareintro_time` | `number` | `1.2` | Intro duration (seconds) |
+| `squarecontorn` | `"true"` / `"false"` | `"true"` | Show outline around intro square |
+| `Changelogocolor` | `boolean` | `true` | Tint logo with theme accent |
+| `Changeiconscolor` | `boolean` | `true` | Tint icons with theme accent |
+| `ChangeTheme` | `"true"` / `"false"` | `"true"` | Enable Moon theme switcher |
+| `discord_link` | `string` | `""` | Discord invite URL |
+| `website_link` | `string` | `""` | Website URL |
+| `Discord` | `"true"` / `"false"` | `"true"` | Show Discord card |
+| `Website` | `"true"` / `"false"` | `"false"` | Show Website card |
+| `Informations` | `"true"` / `"false"` | `"true"` | Show Informations card |
+| `Keyless` | `table` | `{ enabled = false, disabletextbox = true, disablegetkey = true, showcard = true, autoconfirm = false }` | Keyless mode config |
+| `NotifStyle` | `string` | `"1"` | Notification style |
+| `TabsStyle` | `string` | `"1"` | `"1"` = left column, `"2"` = top row |
+| `SupportedGames` | `table` | `{}` | List of supported games |
 | `Callback` | `function(key)` | — | Called after key validation |
 
 ### Icons (`src/utilities/lucide.lua`)
