@@ -37,10 +37,37 @@ local KeySystem = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEN
 KeySystem.new({
     Title = "My Hub",
     Description = "Key System",
+    Logo = "rbxassetid://111673746737789",
     Theme = "Plant-Dark",
     Folder = "MyHub",
+
+    getkey = true,
+    Intro = "true",
+    startintro_size = 80,
+    squareintro_time = 1.2,
+    squarecontorn = "true",
+
+    Changelogocolor = true,
+    Changeiconscolor = true,
     ChangeTheme = "true",
-    Keyless = { enabled = true, showcard = true },
+
+    discord_link = "https://discord.gg/yourserver",
+    website_link = "https://yourwebsite.com",
+    Discord = "true",
+    Website = "false",
+    Informations = "true",
+
+    Keyless = {
+        enabled = true,
+        disabletextbox = true,
+        disablegetkey = true,
+        showcard = true,
+        autoconfirm = false,
+    },
+
+    NotifStyle = "1",
+    TabsStyle = "1",
+    SupportedGames = {},
 
     Callback = function(key)
         local MainUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/DENGHUB2025/OphynUI/main/dist/main.lua"))()
