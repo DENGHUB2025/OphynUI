@@ -1154,41 +1154,11 @@ function Pages.new(ctx)
 	local opened, moving = false, false
 
 	local function open()
-		if opened or moving then
-			return
-		end
-		opened, moving = true, true
-		if ctx.onOpen then
-			ctx.onOpen()
-		end
-		if current then
-			current.refresh()
-		end
-		page.Visible = true
-		tween(page, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Quint)
-		tween(content, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, -H) }, Quint)
-		task.delay(SLIDE_TIME + 0.05, function()
-			if opened then
-				content.Visible = false
-			end
-			moving = false
-		end)
+		-- arrows disabled: KeySystem opens your main script via Submit Callback
 	end
 
 	local function back()
-		if not opened or moving then
-			return
-		end
-		opened, moving = false, true
-		content.Visible = true
-		tween(page, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, H) }, Quint)
-		tween(content, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Quint)
-		task.delay(SLIDE_TIME + 0.05, function()
-			if not opened then
-				page.Visible = false
-			end
-			moving = false
-		end)
+		-- arrows disabled
 	end
 
 	-- Used when the whole UI closes while this page is showing
@@ -2506,7 +2476,7 @@ local GLOW = Images.GLOW
 local CLOSE_ICON = Images.CLOSE_ICON
 local MOON_ICON = Images.MOON_ICON
 
-local FINAL_W, FINAL_H = 560, 380
+local FINAL_W, FINAL_H = 460, 260
 
 local NOTIF_W, NOTIF_H = 300, 70
 local NOTIF_TRANSPARENCY = 0.28
@@ -5635,57 +5605,9 @@ markTitleFont(hubTitle)
 			end
 		end)
 
-		-- Bottom-right resize handle (resizes window bounds so more content fits at 1x crisp scale)
-		local resizing = false
-		local resizeStart, resizeStartSize
-		local resizeHandle = make("TextButton", {
-			Name = "ResizeHandle",
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -2, 1, -2),
-			Size = UDim2.new(0, 18, 0, 18),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			AutoButtonColor = false,
-			Text = "◢",
-			TextSize = 11,
-			TextColor3 = "muted",
-			TextTransparency = 0.45,
-			ZIndex = 12,
-		}, main)
-
-		resizeHandle.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				if not state.ready or state.closing then
-					return
-				end
-				resizing = true
-				snapLocked = true
-				resizeStart = input.Position
-				resizeStartSize = main.Size
-			end
-		end)
-
-		local resizeMove = UserInputService.InputChanged:Connect(function(input)
-			if not resizing then
-				return
-			end
-			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-				local delta = input.Position - resizeStart
-				local cam = workspace.CurrentCamera
-				local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-				local maxW = math.min(760, math.max(460, vp.X - 32))
-				local maxH = math.min(520, math.max(260, vp.Y - 32))
-				local newW = math.clamp(resizeStartSize.X.Offset + delta.X, 460, maxW)
-				local newH = math.clamp(resizeStartSize.Y.Offset + delta.Y, 260, maxH)
-				main.Size = UDim2.new(0, newW, 0, newH)
-			end
-		end)
-
-		local resizeEnd = UserInputService.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				resizing = false
-			end
-		end)
+		-- Resize handle disabled: KeySystem window is locked to 460x260
+		local resizeMove = { Disconnect = function() end }
+		local resizeEnd = { Disconnect = function() end }
 
 		-- Minimize / Hide toggle keybind (default RightShift)
 		local toggleKey = options.Keybind or Enum.KeyCode.RightShift

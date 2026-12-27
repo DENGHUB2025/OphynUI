@@ -414,41 +414,11 @@ function Pages.new(ctx)
 	local opened, moving = false, false
 
 	local function open()
-		if opened or moving then
-			return
-		end
-		opened, moving = true, true
-		if ctx.onOpen then
-			ctx.onOpen()
-		end
-		if current then
-			current.refresh()
-		end
-		page.Visible = true
-		tween(page, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Quint)
-		tween(content, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, -H) }, Quint)
-		task.delay(SLIDE_TIME + 0.05, function()
-			if opened then
-				content.Visible = false
-			end
-			moving = false
-		end)
+		-- arrows disabled: KeySystem opens your main script via Submit Callback
 	end
 
 	local function back()
-		if not opened or moving then
-			return
-		end
-		opened, moving = false, true
-		content.Visible = true
-		tween(page, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, H) }, Quint)
-		tween(content, SLIDE_TIME, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Quint)
-		task.delay(SLIDE_TIME + 0.05, function()
-			if not opened then
-				page.Visible = false
-			end
-			moving = false
-		end)
+		-- arrows disabled
 	end
 
 	-- Used when the whole UI closes while this page is showing
