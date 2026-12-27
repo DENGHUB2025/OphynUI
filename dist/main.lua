@@ -5041,7 +5041,8 @@ function UI.new(options)
 	local SHOW_GETKEY = asBool(cfg.getkey, true)
 	local SHOW_CHANGE_THEME = asBool(cfg.ChangeTheme, true)
 
-	local themeName = cfg.Theme
+	local savedTheme = import("utilities/config").new(cfg.Folder or "OphynUI"):Get("__theme", nil)
+	local themeName = (savedTheme and THEMES[savedTheme]) and savedTheme or cfg.Theme
 	if not THEMES[themeName] then
 		themeName = "Amethyst"
 	end
