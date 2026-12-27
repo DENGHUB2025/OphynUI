@@ -889,7 +889,8 @@ function UI.new(options)
 	local HUB_SUBTITLE = tostring(cfg.Description)
 	local FOLDER = cfg.Folder
 	local LOGO = assetId(cfg.Logo) or Images.LOGO
-	env.__OphynLogo = LOGO
+	local _env = (type(getgenv) == "function" and getgenv()) or _G
+	_env.__OphynLogo = LOGO
 
 	-- Preloads every icon (+ the logo) as early as possible. The Key System content
 	-- only becomes visible/interactive once this finishes (see `iconsPreloaded`
