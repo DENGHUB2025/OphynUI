@@ -705,6 +705,7 @@ function MainUI.new(options)
 		Position = UDim2.new(0, 16, 0.5, 0),
 		Size = UDim2.new(0, 56, 0, 56),
 		BackgroundColor3 = THEME.card,
+		BackgroundTransparency = toggleIcon and 1 or 0,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 		Text = toggleIcon and "" or "UI",
@@ -714,21 +715,21 @@ function MainUI.new(options)
 		Visible = false,
 		ZIndex = 95,
 	}, gui)
-	bind(fab, "BackgroundColor3", "card")
-	bind(fab, "TextColor3", "accent")
-	local fabStroke = round(fab, 28, THEME.accent)
-	bind(fabStroke, "Color", "accent")
 	if toggleIcon then
-		local fabImg = make("ImageLabel", {
+		make("ImageLabel", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.new(0, 44, 0, 44),
+			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			Image = toggleIcon,
 			ScaleType = Enum.ScaleType.Fit,
 			ZIndex = 96,
 		}, fab)
-		make("UICorner", { CornerRadius = UDim.new(1, 0) }, fabImg)
+	else
+		bind(fab, "BackgroundColor3", "card")
+		bind(fab, "TextColor3", "accent")
+		local fabStroke = round(fab, 28, THEME.accent)
+		bind(fabStroke, "Color", "accent")
 	end
 
 	local fabDragging, fabMoved = false, false
