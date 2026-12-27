@@ -16,7 +16,7 @@ Roblox **Key System** + **Main Hub UI** Library (forked & extended from [snowdev
 |---|---|---|
 | Key System UI (`460×260`) | ✅ | ✅ (locked layout, draggable topbar) |
 | Standalone Main Hub UI (`dist/main.lua`) | ❌ | ✅ |
-| Theme Sync (`__OphynTheme`) + Live Moon Switcher | Basic | ✅ Auto-sync + auto-save per account (`Plant-Dark`, `Ocean-Dark`, `Rose-Dark`, `Amber-Dark`) |
+| Theme Sync (`__OphynTheme`) + Live Moon Switcher | Basic | ✅ Auto-sync + auto-save per account (13 themes) |
 | Window Resize Grip (`460×280`–`760×520`) | ❌ | ✅ |
 | Full Unload Lifecycle (`Unload`, `OnUnload`, `IsUnloaded`) | ❌ | ✅ Auto-unloads previous instance on re-execute |
 | Floating Toggle Button (`SetFloatingToggle`, `GetFloatingToggle`) | ❌ | ✅ |
@@ -135,6 +135,33 @@ Default path: `<Folder>/configs/<Username>.json`
 - `Config:SaveProfile(name)` / `Config:LoadProfile(name)` / `Config:DeleteProfile(name)`
 
 ---
+
+## Themes (13 Presets)
+Shared between KeySystem and MainUI (`src/utilities/themes.lua`):
+`Plant-Dark`, `Ocean-Dark`, `Rose-Dark`, `Amber-Dark`, `Carmim`, `Plant`, `Dark`, `Light`, `Violet`, `Midnight`, `Amber`, `Indigo`, `Amethyst`
+
+## Key System Providers
+Built-in modules in `src/utilities/`:
+- `platoboost.lua` (Platoboost)
+- `panda.lua` (Panda Development)
+- `jnkie.lua` (Junkie)
+- `luaprotect.lua` (LuaProtect)
+
+## Project Structure
+```text
+OphynUI/
+├── build.py                      # Bundles src/ -> dist/
+├── dist/
+│   ├── keysystem.lua             # Key System bundle
+│   └── main.lua                  # Main Hub UI bundle
+├── docs/
+│   └── index.html                # GitHub Pages docs
+└── src/
+    ├── components/
+    │   ├── main/settings_tab.lua # Built-in Settings tab
+    │   └── window/               # main_ui.lua, ui.lua, pages.lua, dialog.lua, notification.lua
+    └── utilities/                # config.lua, themes.lua, http.lua, lucide.lua, key providers
+```
 
 ## Build
 ```bash
