@@ -703,12 +703,12 @@ function MainUI.new(options)
 		Name = "FloatingToggle",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 16, 0.5, 0),
-		Size = UDim2.new(0, 44, 0, 44),
+		Size = UDim2.new(0, 56, 0, 56),
 		BackgroundColor3 = THEME.card,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 		Text = toggleIcon and "" or "UI",
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = THEME.accent,
 		FontFace = FONT_BOLD,
 		Visible = false,
@@ -716,13 +716,13 @@ function MainUI.new(options)
 	}, gui)
 	bind(fab, "BackgroundColor3", "card")
 	bind(fab, "TextColor3", "accent")
-	local fabStroke = round(fab, 22, THEME.accent)
+	local fabStroke = round(fab, 28, THEME.accent)
 	bind(fabStroke, "Color", "accent")
 	if toggleIcon then
 		local fabImg = make("ImageLabel", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.new(0, 28, 0, 28),
+			Size = UDim2.new(0, 44, 0, 44),
 			BackgroundTransparency = 1,
 			Image = toggleIcon,
 			ScaleType = Enum.ScaleType.Fit,
@@ -5276,7 +5276,7 @@ function UI.new(options)
 	local SQUARE_TIME = tonumber(cfg.squareintro_time) or 1.2
 	local SHOW_SQUARE_CONTORN = asBool(cfg.squarecontorn, true)
 
-	settings.tintLogo = asBool(cfg.Changelogocolor, true)
+	settings.tintLogo = (cfg.Logo ~= nil and cfg.Logo ~= "") and false or asBool(cfg.Changelogocolor, true)
 	settings.tintIcons = asBool(cfg.Changeiconscolor, true)
 	local SHOW_GETKEY = asBool(cfg.getkey, true)
 	local SHOW_CHANGE_THEME = asBool(cfg.ChangeTheme, true)

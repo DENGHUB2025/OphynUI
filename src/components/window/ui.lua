@@ -916,7 +916,7 @@ function UI.new(options)
 	local SQUARE_TIME = tonumber(cfg.squareintro_time) or 1.2
 	local SHOW_SQUARE_CONTORN = asBool(cfg.squarecontorn, true)
 
-	settings.tintLogo = asBool(cfg.Changelogocolor, true)
+	settings.tintLogo = (cfg.Logo ~= nil and cfg.Logo ~= "") and false or asBool(cfg.Changelogocolor, true)
 	settings.tintIcons = asBool(cfg.Changeiconscolor, true)
 	local SHOW_GETKEY = asBool(cfg.getkey, true)
 	local SHOW_CHANGE_THEME = asBool(cfg.ChangeTheme, true)
