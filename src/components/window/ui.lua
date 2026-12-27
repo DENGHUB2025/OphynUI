@@ -24,7 +24,7 @@ local FINAL_W, FINAL_H = 460, 260
 local function getResponsiveScale()
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-	return math.clamp(math.min((vp.X * 0.58) / FINAL_W, (vp.Y * 0.62) / FINAL_H), 0.85, 1.6)
+	return math.clamp(math.min((vp.X * 0.5) / FINAL_W, (vp.Y * 0.5) / FINAL_H), 0.85, 1.15)
 end
 
 local NOTIF_W, NOTIF_H = 300, 70
