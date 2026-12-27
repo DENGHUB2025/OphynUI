@@ -14,10 +14,11 @@ end
 
 function Config.new(folderName)
 	local lp = Players.LocalPlayer
-	local userId = (lp and lp.UserId) or 0
+	local rawName = (lp and lp.Name) or "Guest"
+	local username = rawName:gsub("[^%w_%-]", "_")
 	local base = tostring(folderName or "OphynUI")
 	local dir = base .. "/configs"
-	local path = dir .. "/" .. tostring(userId) .. ".json"
+	local path = dir .. "/" .. username .. ".json"
 
 	local self = setmetatable({
 		folder = base,

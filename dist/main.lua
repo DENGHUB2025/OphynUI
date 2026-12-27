@@ -2499,7 +2499,14 @@ local GLOW = Images.GLOW
 local CLOSE_ICON = Images.CLOSE_ICON
 local MOON_ICON = Images.MOON_ICON
 
-local FINAL_W, FINAL_H = 460, 260
+local function getResponsiveSize()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local w = math.clamp(math.floor(vp.X * 0.52), 460, 700)
+	local h = math.clamp(math.floor(vp.Y * 0.54), 290, 440)
+	return w, h
+end
+local FINAL_W, FINAL_H = getResponsiveSize()
 
 local NOTIF_W, NOTIF_H = 300, 70
 local NOTIF_TRANSPARENCY = 0.28
@@ -5628,6 +5635,56 @@ markTitleFont(hubTitle)
 			end
 		end)
 
+		-- Bottom-right resize handle (mouse & touch)
+		local resizing = false
+		local resizeStart, resizeStartSize
+		local resizeHandle = make("TextButton", {
+			Name = "ResizeHandle",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -2, 1, -2),
+			Size = UDim2.new(0, 18, 0, 18),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			AutoButtonColor = false,
+			Text = "◢",
+			TextSize = 11,
+			TextColor3 = "muted",
+			TextTransparency = 0.45,
+			ZIndex = 12,
+		}, main)
+
+		resizeHandle.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if not state.ready or state.closing then
+					return
+				end
+				resizing = true
+				snapLocked = true
+				resizeStart = input.Position
+				resizeStartSize = main.Size
+			end
+		end)
+
+		local resizeMove = UserInputService.InputChanged:Connect(function(input)
+			if not resizing then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				local delta = input.Position - resizeStart
+				local cam = workspace.CurrentCamera
+				local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+				local newW = math.clamp(resizeStartSize.X.Offset + delta.X, 420, math.max(420, vp.X - 32))
+				local newH = math.clamp(resizeStartSize.Y.Offset + delta.Y, 260, math.max(260, vp.Y - 32))
+				main.Size = UDim2.new(0, newW, 0, newH)
+			end
+		end)
+
+		local resizeEnd = UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				resizing = false
+			end
+		end)
+
 		-- Minimize / Hide toggle keybind (default RightShift)
 		local toggleKey = options.Keybind or Enum.KeyCode.RightShift
 		local keyConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -5642,6 +5699,8 @@ markTitleFont(hubTitle)
 		root.Destroying:Connect(function()
 			winDragMove:Disconnect()
 			winDragEnd:Disconnect()
+			resizeMove:Disconnect()
+			resizeEnd:Disconnect()
 			keyConn:Disconnect()
 		end)
 	end
@@ -5808,10 +5867,11 @@ end
 
 function Config.new(folderName)
 	local lp = Players.LocalPlayer
-	local userId = (lp and lp.UserId) or 0
+	local rawName = (lp and lp.Name) or "Guest"
+	local username = rawName:gsub("[^%w_%-]", "_")
 	local base = tostring(folderName or "OphynUI")
 	local dir = base .. "/configs"
-	local path = dir .. "/" .. tostring(userId) .. ".json"
+	local path = dir .. "/" .. username .. ".json"
 
 	local self = setmetatable({
 		folder = base,
