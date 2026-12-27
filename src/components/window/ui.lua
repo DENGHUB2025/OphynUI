@@ -1386,7 +1386,7 @@ function UI.new(options)
 		Size = UDim2.new(0, 64, 0, 58),
 		BackgroundTransparency = 1,
 		Image = LOGO,
-		ImageColor3 = logoRole("accent"),
+		ImageColor3 = (cfg.Logo ~= nil and cfg.Logo ~= "") and WHITE or logoRole("accent"),
 		ImageTransparency = 1,
 		ScaleType = Enum.ScaleType.Fit,
 	}, intro)
@@ -1595,7 +1595,7 @@ function UI.new(options)
 		Size = UDim2.new(0, 36, 0, 32),
 		BackgroundTransparency = 1,
 		Image = LOGO,
-		ImageColor3 = logoRole("accent"),
+		ImageColor3 = (cfg.Logo ~= nil and cfg.Logo ~= "") and WHITE or logoRole("accent"),
 		ScaleType = Enum.ScaleType.Fit,
 	}, left)
 
@@ -1932,7 +1932,7 @@ markTitleFont(hubTitle)
 		BackgroundColor3 = "input",
 		BorderSizePixel = 0,
 		Image = LOGO,
-		ImageColor3 = logoRole("accent"),
+		ImageColor3 = (cfg.Logo ~= nil and cfg.Logo ~= "") and WHITE or logoRole("accent"),
 		ScaleType = Enum.ScaleType.Fit,
 	}, discordExtra)
 	round(serverIcon, 8, "stroke")
