@@ -576,7 +576,13 @@ function MainUI.new(options)
 			if delta.Magnitude > 6 then
 				fabMoved = true
 			end
-			fab.Position = UDim2.new(fabOrigin.X.Scale, fabOrigin.X.Offset + delta.X, fabOrigin.Y.Scale, fabOrigin.Y.Offset + delta.Y)
+			local cam = workspace.CurrentCamera
+			local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+			local pad = 8
+			local halfH = fab.AbsoluteSize.Y * 0.5
+			local newX = math.clamp(fabOrigin.X.Offset + delta.X, pad, math.max(pad, vp.X - fab.AbsoluteSize.X - pad))
+			local newY = math.clamp((vp.Y * fabOrigin.Y.Scale) + fabOrigin.Y.Offset + delta.Y, halfH + pad, math.max(halfH + pad, vp.Y - halfH - pad))
+			fab.Position = UDim2.new(0, newX, 0, newY)
 		end
 	end))
 	track(UserInputService.InputEnded:Connect(function(input)

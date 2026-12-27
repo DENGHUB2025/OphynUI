@@ -748,7 +748,13 @@ function MainUI.new(options)
 			if delta.Magnitude > 6 then
 				fabMoved = true
 			end
-			fab.Position = UDim2.new(fabOrigin.X.Scale, fabOrigin.X.Offset + delta.X, fabOrigin.Y.Scale, fabOrigin.Y.Offset + delta.Y)
+			local cam = workspace.CurrentCamera
+			local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+			local pad = 8
+			local halfH = fab.AbsoluteSize.Y * 0.5
+			local newX = math.clamp(fabOrigin.X.Offset + delta.X, pad, math.max(pad, vp.X - fab.AbsoluteSize.X - pad))
+			local newY = math.clamp((vp.Y * fabOrigin.Y.Scale) + fabOrigin.Y.Offset + delta.Y, halfH + pad, math.max(halfH + pad, vp.Y - halfH - pad))
+			fab.Position = UDim2.new(0, newX, 0, newY)
 		end
 	end))
 	track(UserInputService.InputEnded:Connect(function(input)
@@ -5743,8 +5749,8 @@ function UI.new(options)
 
 	local introLogo = make("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.new(0, 64, 0, 58),
+		Position = UDim2.new(0.5, 0, 0.5, -14),
+		Size = UDim2.new(0, 88, 0, 88),
 		BackgroundTransparency = 1,
 		Image = LOGO,
 		ImageColor3 = (cfg.Logo ~= nil and cfg.Logo ~= "") and WHITE or logoRole("accent"),
@@ -5952,18 +5958,18 @@ function UI.new(options)
 	local left = frame(content, 0, 0, 272, FINAL_H)
 
 	make("ImageLabel", {
-		Position = UDim2.new(0, 22, 0, 20),
-		Size = UDim2.new(0, 36, 0, 32),
+		Position = UDim2.new(0, 20, 0, 14),
+		Size = UDim2.new(0, 48, 0, 48),
 		BackgroundTransparency = 1,
 		Image = LOGO,
 		ImageColor3 = (cfg.Logo ~= nil and cfg.Logo ~= "") and WHITE or logoRole("accent"),
 		ScaleType = Enum.ScaleType.Fit,
 	}, left)
 
-	local hubTitle = text(left, HUB_NAME, 66, 20, 190, 22, 20, "text")
+	local hubTitle = text(left, HUB_NAME, 76, 20, 180, 22, 20, "text")
 markTitleFont(hubTitle)
 	hubTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	local hubSubtitle = text(left, HUB_SUBTITLE, 66, 42, 190, 14, 12, "muted")
+	local hubSubtitle = text(left, HUB_SUBTITLE, 76, 42, 180, 14, 12, "muted")
 	hubSubtitle.TextTruncate = Enum.TextTruncate.AtEnd
 
 	local licenseLabel = text(left, "License key", 22, 78, 228, 14, 11, "muted")
