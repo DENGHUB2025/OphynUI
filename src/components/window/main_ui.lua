@@ -2,38 +2,64 @@ local CoreGui = game:GetService("CoreGui")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Config = import("utilities/config")
+local Images = import("images/images")
 
 local MainUI = {}
 
-local function resolveTheme()
-	local env = (type(getgenv) == "function" and getgenv()) or _G
-	local s = env and env.__OphynTheme
-	if type(s) == "table" then
-		return {
-			bg = s.bg or Color3.fromRGB(11, 14, 12),
-			panel = s.bg or Color3.fromRGB(15, 19, 16),
-			card = s.card or Color3.fromRGB(19, 25, 20),
-			btn = s.btn2 or Color3.fromRGB(25, 33, 27),
-			btnHover = s.btn2Hover or Color3.fromRGB(34, 46, 36),
-			stroke = s.stroke or Color3.fromRGB(34, 46, 37),
-			text = s.text or Color3.fromRGB(240, 245, 241),
-			muted = s.muted or Color3.fromRGB(142, 160, 147),
-			accent = s.accent or s.btn1 or Color3.fromRGB(34, 197, 94),
-		}
-	end
-	return {
-		bg = Color3.fromRGB(11, 14, 12),
-		panel = Color3.fromRGB(15, 19, 16),
-		card = Color3.fromRGB(19, 25, 20),
-		btn = Color3.fromRGB(25, 33, 27),
-		btnHover = Color3.fromRGB(34, 46, 36),
-		stroke = Color3.fromRGB(34, 46, 37),
+local PRESETS = {
+	{
+		name = "Plant-Dark",
+		bg = Color3.fromRGB(10, 12, 10),
+		card = Color3.fromRGB(18, 22, 18),
+		btn = Color3.fromRGB(24, 30, 25),
+		btnHover = Color3.fromRGB(32, 42, 34),
+		stroke = Color3.fromRGB(32, 42, 34),
 		text = Color3.fromRGB(240, 245, 241),
-		muted = Color3.fromRGB(142, 160, 147),
+		muted = Color3.fromRGB(140, 156, 144),
 		accent = Color3.fromRGB(34, 197, 94),
-	}
+		glow = Color3.fromRGB(22, 163, 74),
+	},
+	{
+		name = "Ocean-Dark",
+		bg = Color3.fromRGB(10, 13, 18),
+		card = Color3.fromRGB(17, 22, 30),
+		btn = Color3.fromRGB(24, 32, 44),
+		btnHover = Color3.fromRGB(32, 44, 60),
+		stroke = Color3.fromRGB(34, 46, 62),
+		text = Color3.fromRGB(240, 245, 252),
+		muted = Color3.fromRGB(140, 158, 178),
+		accent = Color3.fromRGB(14, 165, 233),
+		glow = Color3.fromRGB(2, 132, 199),
+	},
+	{
+		name = "Rose-Dark",
+		bg = Color3.fromRGB(16, 11, 14),
+		card = Color3.fromRGB(26, 18, 22),
+		btn = Color3.fromRGB(36, 24, 30),
+		btnHover = Color3.fromRGB(48, 32, 40),
+		stroke = Color3.fromRGB(50, 32, 42),
+		text = Color3.fromRGB(250, 240, 245),
+		muted = Color3.fromRGB(175, 145, 160),
+		accent = Color3.fromRGB(244, 63, 94),
+		glow = Color3.fromRGB(225, 29, 72),
+	},
+	{
+		name = "Amber-Dark",
+		bg = Color3.fromRGB(15, 13, 10),
+		card = Color3.fromRGB(24, 21, 16),
+		btn = Color3.fromRGB(34, 29, 22),
+		btnHover = Color3.fromRGB(46, 40, 30),
+		stroke = Color3.fromRGB(48, 42, 30),
+		text = Color3.fromRGB(250, 246, 238),
+		muted = Color3.fromRGB(172, 160, 140),
+		accent = Color3.fromRGB(245, 158, 11),
+		glow = Color3.fromRGB(217, 119, 6),
+	},
+}
+
+local function getEnv()
+	return (type(getgenv) == "function" and getgenv()) or _G
 end
-local THEME = resolveTheme()
 
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -48,9 +74,11 @@ end
 
 local function round(inst, r, strokeColor)
 	make("UICorner", { CornerRadius = UDim.new(0, r or 8) }, inst)
+	local st
 	if strokeColor then
-		make("UIStroke", { Color = strokeColor, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
+		st = make("UIStroke", { Color = strokeColor, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
 	end
+	return st
 end
 
 local function tween(inst, t, props)
@@ -61,10 +89,78 @@ end
 
 function MainUI.new(options)
 	options = type(options) == "table" and options or {}
+	local env = getEnv()
+
+	-- Auto-unload previous running instance on re-execute
+	if type(env.__OphynMainUI) == "table" and type(env.__OphynMainUI.Unload) == "function" then
+		pcall(env.__OphynMainUI.Unload, env.__OphynMainUI)
+	end
+
 	local cfg = Config.new(options.Folder or "OphynUI")
-	local toggleKey = options.Keybind or Enum.KeyCode.RightShift
-	local winW = math.clamp(tonumber(options.Width) or 580, 460, 760)
-	local winH = math.clamp(tonumber(options.Height) or 390, 280, 520)
+	local toggleKey = options.Keybind or Enum.KeyCode.LeftControl
+	local winW = math.clamp(tonumber(options.Width) or 600, 460, 760)
+	local winH = math.clamp(tonumber(options.Height) or 400, 280, 520)
+
+	-- Pick initial theme (sync from KeySystem __OphynTheme if available)
+	local themeIndex = 1
+	local sharedTheme = env.__OphynTheme
+	local THEME = {}
+	for k, v in pairs(PRESETS[1]) do
+		THEME[k] = v
+	end
+	if type(sharedTheme) == "table" then
+		THEME.bg = sharedTheme.bg or THEME.bg
+		THEME.card = sharedTheme.card or THEME.card
+		THEME.btn = sharedTheme.btn2 or THEME.btn
+		THEME.btnHover = sharedTheme.btn2Hover or THEME.btnHover
+		THEME.stroke = sharedTheme.stroke or THEME.stroke
+		THEME.text = sharedTheme.text or THEME.text
+		THEME.muted = sharedTheme.muted or THEME.muted
+		THEME.accent = sharedTheme.accent or sharedTheme.btn1 or THEME.accent
+		THEME.glow = sharedTheme.glowFrom or sharedTheme.accent or THEME.glow
+	end
+
+	local bindings = {}
+	local function bind(inst, prop, role)
+		table.insert(bindings, { inst, prop, role })
+		inst[prop] = THEME[role]
+		return inst
+	end
+
+	local function applyTheme(preset)
+		for k, v in pairs(preset) do
+			THEME[k] = v
+		end
+		env.__OphynTheme = {
+			bg = THEME.bg,
+			card = THEME.card,
+			btn2 = THEME.btn,
+			btn2Hover = THEME.btnHover,
+			stroke = THEME.stroke,
+			text = THEME.text,
+			muted = THEME.muted,
+			accent = THEME.accent,
+			btn1 = THEME.accent,
+			glowFrom = THEME.glow,
+		}
+		env.__OphynThemeName = preset.name
+		for i = #bindings, 1, -1 do
+			local b = bindings[i]
+			if b[1] and b[1].Parent then
+				tween(b[1], 0.25, { [b[2]] = THEME[b[3]] })
+			else
+				table.remove(bindings, i)
+			end
+		end
+	end
+
+	local unloaded = false
+	local unloadCallbacks = {}
+	local connections = {}
+	local function track(conn)
+		table.insert(connections, conn)
+		return conn
+	end
 
 	local gui = make("ScreenGui", {
 		Name = options.Name or "OphynMainUI",
@@ -81,54 +177,181 @@ function MainUI.new(options)
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, gui)
-	round(main, 14, THEME.stroke)
+	bind(main, "BackgroundColor3", "bg")
+	local mainStroke = round(main, 14, THEME.stroke)
+	bind(mainStroke, "Color", "stroke")
 
-	-- Topbar (draggable, transparent so main's rounded corners stay smooth)
+	-- Soft ambient corner glows matching KeySystem 100%
+	local glowTop = make("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.08, 0, 0.05, 0),
+		Size = UDim2.new(0, 320, 0, 220),
+		BackgroundTransparency = 1,
+		Image = Images.GLOW,
+		ImageTransparency = 0.78,
+		ZIndex = 0,
+	}, main)
+	bind(glowTop, "ImageColor3", "glow")
+
+	local glowBot = make("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.92, 0, 0.95, 0),
+		Size = UDim2.new(0, 340, 0, 220),
+		BackgroundTransparency = 1,
+		Image = Images.GLOW,
+		ImageTransparency = 0.82,
+		ZIndex = 0,
+	}, main)
+	bind(glowBot, "ImageColor3", "glow")
+
+	-- Topbar (Image 4 style: Title + Subtitle + Version pill | Theme + Minimize + Close)
 	local topbar = make("Frame", {
 		Name = "Topbar",
 		Size = UDim2.new(1, 0, 0, 44),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Active = true,
+		ZIndex = 2,
 	}, main)
 
-	make("TextLabel", {
+	local titleRow = make("Frame", {
 		Position = UDim2.new(0, 14, 0, 0),
-		Size = UDim2.new(1, -100, 1, 0),
+		Size = UDim2.new(1, -130, 1, 0),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+	}, topbar)
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, titleRow)
+
+	local titleLbl = make("TextLabel", {
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Text = tostring(options.Title or "Ophyn Main UI"),
-		TextSize = 15,
+		TextSize = 14,
 		TextColor3 = THEME.text,
-		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = Enum.Font.GothamBold,
-	}, topbar)
+		LayoutOrder = 1,
+		ZIndex = 2,
+	}, titleRow)
+	bind(titleLbl, "TextColor3", "text")
 
-	local closeBtn = make("TextButton", {
+	if options.Subtitle and tostring(options.Subtitle) ~= "" then
+		local subLbl = make("TextLabel", {
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = tostring(options.Subtitle),
+			TextSize = 13,
+			TextColor3 = THEME.muted,
+			Font = Enum.Font.Gotham,
+			LayoutOrder = 2,
+			ZIndex = 2,
+		}, titleRow)
+		bind(subLbl, "TextColor3", "muted")
+	end
+
+	if options.Version and tostring(options.Version) ~= "" then
+		local pill = make("Frame", {
+			Size = UDim2.new(0, 0, 0, 20),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = THEME.accent,
+			BorderSizePixel = 0,
+			LayoutOrder = 3,
+			ZIndex = 2,
+		}, titleRow)
+		bind(pill, "BackgroundColor3", "accent")
+		round(pill, 10)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, pill)
+		make("TextLabel", {
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = tostring(options.Version),
+			TextSize = 11,
+			TextColor3 = Color3.new(1, 1, 1),
+			Font = Enum.Font.GothamBold,
+			ZIndex = 2,
+		}, pill)
+	end
+
+	-- Right controls: Theme (Moon icon), Minimize (-), Close/Unload (X)
+	local controls = make("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.new(0, 26, 0, 26),
-		BackgroundColor3 = THEME.btn,
-		Text = "X",
-		TextSize = 12,
-		TextColor3 = THEME.muted,
-		Font = Enum.Font.GothamBold,
-		AutoButtonColor = false,
+		Size = UDim2.new(0, 96, 0, 28),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
 	}, topbar)
-	round(closeBtn, 7)
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, controls)
 
-	closeBtn.MouseButton1Click:Connect(function()
-		gui:Destroy()
+	local function topIconBtn(order, text, isMoon)
+		local b = make("TextButton", {
+			Size = UDim2.new(0, 28, 0, 28),
+			BackgroundColor3 = THEME.btn,
+			BackgroundTransparency = 1,
+			Text = isMoon and "" or text,
+			TextSize = 13,
+			TextColor3 = THEME.muted,
+			Font = Enum.Font.GothamMedium,
+			AutoButtonColor = false,
+			LayoutOrder = order,
+			ZIndex = 3,
+		}, controls)
+		round(b, 7)
+		if isMoon then
+			local ic = make("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, 0),
+				Size = UDim2.new(0, 12, 0, 12),
+				BackgroundTransparency = 1,
+				Image = Images.MOON_ICON,
+				ImageColor3 = THEME.muted,
+				ZIndex = 4,
+			}, b)
+			bind(ic, "ImageColor3", "muted")
+		else
+			bind(b, "TextColor3", "muted")
+		end
+		b.MouseEnter:Connect(function() tween(b, 0.12, { BackgroundTransparency = 0 }) end)
+		b.MouseLeave:Connect(function() tween(b, 0.12, { BackgroundTransparency = 1 }) end)
+		bind(b, "BackgroundColor3", "btn")
+		return b
+	end
+
+	local themeBtn = topIconBtn(1, "", true)
+	local minBtn = topIconBtn(2, "-", false)
+	local closeBtn = topIconBtn(3, "X", false)
+
+	themeBtn.MouseButton1Click:Connect(function()
+		themeIndex = (themeIndex % #PRESETS) + 1
+		applyTheme(PRESETS[themeIndex])
+	end)
+	minBtn.MouseButton1Click:Connect(function()
+		main.Visible = false
 	end)
 
-	-- Top divider (stretches full width)
-	make("Frame", {
+	-- Top divider (full width)
+	local topDiv = make("Frame", {
 		Position = UDim2.new(0, 0, 0, 44),
 		Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = THEME.stroke,
 		BorderSizePixel = 0,
+		ZIndex = 2,
 	}, main)
+	bind(topDiv, "BackgroundColor3", "stroke")
 
-	-- Sidebar
+	-- Sidebar (transparent for smooth corners)
 	local SIDE_W = 148
 	local sidebar = make("ScrollingFrame", {
 		Position = UDim2.new(0, 0, 0, 45),
@@ -138,28 +361,26 @@ function MainUI.new(options)
 		ScrollBarThickness = 2,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ZIndex = 2,
 	}, main)
-	make("UIPadding", {
-		PaddingTop = UDim.new(0, 8),
-		PaddingBottom = UDim.new(0, 8),
-		PaddingLeft = UDim.new(0, 8),
-		PaddingRight = UDim.new(0, 8),
-	}, sidebar)
+	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, sidebar)
 	make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, sidebar)
 
-	-- Vertical divider (stretches full height)
-	make("Frame", {
+	-- Vertical divider (full height)
+	local sideDiv = make("Frame", {
 		Position = UDim2.new(0, SIDE_W, 0, 45),
 		Size = UDim2.new(0, 1, 1, -45),
 		BackgroundColor3 = THEME.stroke,
 		BorderSizePixel = 0,
+		ZIndex = 2,
 	}, main)
+	bind(sideDiv, "BackgroundColor3", "stroke")
 
-	-- Content area
 	local contentArea = make("Frame", {
 		Position = UDim2.new(0, SIDE_W + 1, 0, 45),
 		Size = UDim2.new(1, -(SIDE_W + 1), 1, -45),
 		BackgroundTransparency = 1,
+		ZIndex = 2,
 	}, main)
 
 	-- Dragging
@@ -171,31 +392,32 @@ function MainUI.new(options)
 			startPos = main.Position
 		end
 	end)
-	local dragMove = UserInputService.InputChanged:Connect(function(input)
+	track(UserInputService.InputChanged:Connect(function(input)
 		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local d = input.Position - dragStart
 			main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
-	end)
-	local dragEnd = UserInputService.InputEnded:Connect(function(input)
+	end))
+	track(UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = false
 		end
-	end)
+	end))
 
-	-- Resizing (locked 460x280 .. 760x520)
+	-- Resizing (460x280 .. 760x520)
 	local resizeGrip = make("TextButton", {
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -2, 1, -2),
+		Position = UDim2.new(1, -3, 1, -3),
 		Size = UDim2.new(0, 18, 0, 18),
 		BackgroundTransparency = 1,
 		Text = "◢",
 		TextSize = 11,
 		TextColor3 = THEME.muted,
-		TextTransparency = 0.4,
+		TextTransparency = 0.45,
 		AutoButtonColor = false,
 		ZIndex = 10,
 	}, main)
+	bind(resizeGrip, "TextColor3", "muted")
 	local resizing, rStart, rSize = false, nil, nil
 	resizeGrip.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -204,44 +426,66 @@ function MainUI.new(options)
 			rSize = main.Size
 		end
 	end)
-	local rMove = UserInputService.InputChanged:Connect(function(input)
+	track(UserInputService.InputChanged:Connect(function(input)
 		if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local d = input.Position - rStart
 			local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
 			local maxW = math.min(760, math.max(460, vp.X - 32))
 			local maxH = math.min(520, math.max(280, vp.Y - 32))
-			main.Size = UDim2.new(
-				0, math.clamp(rSize.X.Offset + d.X, 460, maxW),
-				0, math.clamp(rSize.Y.Offset + d.Y, 280, maxH)
-			)
+			main.Size = UDim2.new(0, math.clamp(rSize.X.Offset + d.X, 460, maxW), 0, math.clamp(rSize.Y.Offset + d.Y, 280, maxH))
 		end
-	end)
-	local rEnd = UserInputService.InputEnded:Connect(function(input)
+	end))
+	track(UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			resizing = false
 		end
-	end)
+	end))
 
-	-- Keybind toggle visibility
-	local keyConn = UserInputService.InputBegan:Connect(function(input, gp)
+	-- Hide / Show keybind (default LeftControl)
+	track(UserInputService.InputBegan:Connect(function(input, gp)
 		if not gp and input.KeyCode == toggleKey then
 			main.Visible = not main.Visible
 		end
+	end))
+
+	local window = { Gui = gui, Config = cfg, Unloaded = false }
+
+	function window:IsUnloaded()
+		return unloaded
+	end
+	function window:OnUnload(fn)
+		if type(fn) == "function" then
+			table.insert(unloadCallbacks, fn)
+		end
+		return self
+	end
+	function window:Unload()
+		if unloaded then
+			return
+		end
+		unloaded = true
+		window.Unloaded = true
+		for _, fn in ipairs(unloadCallbacks) do
+			pcall(fn)
+		end
+		for _, c in ipairs(connections) do
+			pcall(function() c:Disconnect() end)
+		end
+		if gui and gui.Parent then
+			gui:Destroy()
+		end
+		if env.__OphynMainUI == window then
+			env.__OphynMainUI = nil
+		end
+	end
+
+	closeBtn.MouseButton1Click:Connect(function()
+		window:Unload()
 	end)
 
-	gui.Destroying:Connect(function()
-		dragMove:Disconnect()
-		dragEnd:Disconnect()
-		rMove:Disconnect()
-		rEnd:Disconnect()
-		keyConn:Disconnect()
-	end)
+	env.__OphynMainUI = window
 
 	local tabs = {}
-	local activeTab = nil
-
-	local window = { Gui = gui, Config = cfg }
-
 	function window:Tab(props)
 		props = type(props) == "table" and props or { Title = props }
 		local order = #tabs + 1
@@ -257,7 +501,9 @@ function MainUI.new(options)
 			Font = Enum.Font.GothamMedium,
 			AutoButtonColor = false,
 			LayoutOrder = order,
+			ZIndex = 2,
 		}, sidebar)
+		bind(btn, "BackgroundColor3", "btn")
 		round(btn, 7)
 
 		local scroll = make("ScrollingFrame", {
@@ -269,13 +515,10 @@ function MainUI.new(options)
 			CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			Visible = false,
+			ZIndex = 2,
 		}, contentArea)
-		make("UIPadding", {
-			PaddingTop = UDim.new(0, 10),
-			PaddingBottom = UDim.new(0, 12),
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 12),
-		}, scroll)
+		bind(scroll, "ScrollBarImageColor3", "stroke")
+		make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, scroll)
 		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
 
 		local elemOrder = 0
@@ -293,7 +536,6 @@ function MainUI.new(options)
 			scroll.Visible = true
 			btn.BackgroundTransparency = 0
 			btn.TextColor3 = THEME.text
-			activeTab = scroll
 		end
 
 		btn.MouseButton1Click:Connect(select)
@@ -318,6 +560,7 @@ function MainUI.new(options)
 				Font = p.Bold and Enum.Font.GothamBold or Enum.Font.Gotham,
 				LayoutOrder = nextOrder(),
 			}, scroll)
+			if not p.Color then bind(lbl, "TextColor3", "muted") end
 			local obj = { Frame = lbl }
 			function obj:SetText(s) lbl.Text = tostring(s) return self end
 			obj.Set = obj.SetText
@@ -334,7 +577,9 @@ function MainUI.new(options)
 				BorderSizePixel = 0,
 				LayoutOrder = nextOrder(),
 			}, scroll)
-			round(card, 8, THEME.stroke)
+			bind(card, "BackgroundColor3", "card")
+			local st = round(card, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
 			make("UIPadding", { PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, card)
 			make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, card)
 
@@ -350,6 +595,7 @@ function MainUI.new(options)
 				Font = Enum.Font.GothamBold,
 				LayoutOrder = 1,
 			}, card)
+			bind(tLbl, "TextColor3", "text")
 			local dLbl = make("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
@@ -362,6 +608,7 @@ function MainUI.new(options)
 				Font = Enum.Font.Gotham,
 				LayoutOrder = 2,
 			}, card)
+			bind(dLbl, "TextColor3", "muted")
 			local obj = { Frame = card }
 			function obj:SetTitle(s) tLbl.Text = tostring(s) return self end
 			function obj:SetDesc(s) dLbl.Text = tostring(s) return self end
@@ -381,11 +628,14 @@ function MainUI.new(options)
 				AutoButtonColor = false,
 				LayoutOrder = nextOrder(),
 			}, scroll)
-			round(btnEl, 8, THEME.stroke)
+			bind(btnEl, "BackgroundColor3", "card")
+			bind(btnEl, "TextColor3", "text")
+			local st = round(btnEl, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
 			btnEl.MouseEnter:Connect(function() tween(btnEl, 0.12, { BackgroundColor3 = THEME.btnHover }) end)
 			btnEl.MouseLeave:Connect(function() tween(btnEl, 0.12, { BackgroundColor3 = THEME.card }) end)
 			btnEl.MouseButton1Click:Connect(function()
-				if type(p.Callback) == "function" then
+				if not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback)
 				end
 			end)
@@ -408,9 +658,11 @@ function MainUI.new(options)
 				AutoButtonColor = false,
 				LayoutOrder = nextOrder(),
 			}, scroll)
-			round(row, 8, THEME.stroke)
+			bind(row, "BackgroundColor3", "card")
+			local st = round(row, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
 
-			make("TextLabel", {
+			local tLbl = make("TextLabel", {
 				Position = UDim2.new(0, 12, 0, 0),
 				Size = UDim2.new(1, -64, 1, 0),
 				BackgroundTransparency = 1,
@@ -420,6 +672,7 @@ function MainUI.new(options)
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Font = Enum.Font.GothamBold,
 			}, row)
+			bind(tLbl, "TextColor3", "text")
 
 			local sw = make("Frame", {
 				AnchorPoint = Vector2.new(1, 0.5),
@@ -443,7 +696,7 @@ function MainUI.new(options)
 				if flag then cfg:Set(flag, val) end
 				tween(sw, 0.15, { BackgroundColor3 = val and THEME.accent or THEME.btn })
 				tween(knob, 0.15, { Position = val and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) })
-				if fire and type(p.Callback) == "function" then
+				if fire and not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, val)
 				end
 			end
@@ -471,7 +724,9 @@ function MainUI.new(options)
 				ClipsDescendants = true,
 				LayoutOrder = nextOrder(),
 			}, scroll)
-			round(holder, 8, THEME.stroke)
+			bind(holder, "BackgroundColor3", "card")
+			local st = round(holder, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
 			make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, holder)
 
 			local hdr = make("TextButton", {
@@ -481,7 +736,7 @@ function MainUI.new(options)
 				AutoButtonColor = false,
 				LayoutOrder = 1,
 			}, holder)
-			make("TextLabel", {
+			local tLbl = make("TextLabel", {
 				Position = UDim2.new(0, 12, 0, 0),
 				Size = UDim2.new(0.5, 0, 1, 0),
 				BackgroundTransparency = 1,
@@ -491,6 +746,7 @@ function MainUI.new(options)
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Font = Enum.Font.GothamBold,
 			}, hdr)
+			bind(tLbl, "TextColor3", "text")
 			local valLbl = make("TextLabel", {
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, -26, 0, 0),
@@ -502,6 +758,7 @@ function MainUI.new(options)
 				TextXAlignment = Enum.TextXAlignment.Right,
 				Font = Enum.Font.Gotham,
 			}, hdr)
+			bind(valLbl, "TextColor3", "muted")
 			local arr = make("TextLabel", {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10, 0.5, 0),
@@ -512,6 +769,7 @@ function MainUI.new(options)
 				TextColor3 = THEME.muted,
 				Font = Enum.Font.GothamBold,
 			}, hdr)
+			bind(arr, "TextColor3", "muted")
 
 			local list = make("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
@@ -530,7 +788,7 @@ function MainUI.new(options)
 				open = false
 				list.Visible = false
 				arr.Text = "v"
-				if fire and type(p.Callback) == "function" then
+				if fire and not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, cur)
 				end
 			end
@@ -552,6 +810,8 @@ function MainUI.new(options)
 						AutoButtonColor = false,
 						LayoutOrder = i,
 					}, list)
+					bind(b, "BackgroundColor3", "btn")
+					bind(b, "TextColor3", "text")
 					round(b, 6)
 					b.MouseButton1Click:Connect(function() selectVal(opt, true) end)
 				end
@@ -585,10 +845,12 @@ function MainUI.new(options)
 				BorderSizePixel = 0,
 				LayoutOrder = nextOrder(),
 			}, scroll)
-			round(holder, 8, THEME.stroke)
+			bind(holder, "BackgroundColor3", "card")
+			local st = round(holder, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
 			make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, holder)
 
-			make("TextLabel", {
+			local tLbl = make("TextLabel", {
 				Size = UDim2.new(0.7, 0, 0, 16),
 				BackgroundTransparency = 1,
 				Text = tostring(p.Title or "Slider"),
@@ -597,6 +859,7 @@ function MainUI.new(options)
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Font = Enum.Font.GothamBold,
 			}, holder)
+			bind(tLbl, "TextColor3", "text")
 			local vLbl = make("TextLabel", {
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, 0, 0, 0),
@@ -608,6 +871,7 @@ function MainUI.new(options)
 				TextXAlignment = Enum.TextXAlignment.Right,
 				Font = Enum.Font.Gotham,
 			}, holder)
+			bind(vLbl, "TextColor3", "muted")
 
 			local bar = make("Frame", {
 				AnchorPoint = Vector2.new(0, 1),
@@ -617,12 +881,14 @@ function MainUI.new(options)
 				BorderSizePixel = 0,
 				Active = true,
 			}, holder)
+			bind(bar, "BackgroundColor3", "btn")
 			round(bar, 4)
 			local fill = make("Frame", {
 				Size = UDim2.new(maxV > minV and (val - minV) / (maxV - minV) or 0, 0, 1, 0),
 				BackgroundColor3 = THEME.accent,
 				BorderSizePixel = 0,
 			}, bar)
+			bind(fill, "BackgroundColor3", "accent")
 			round(fill, 4)
 
 			local draggingS = false
@@ -632,7 +898,7 @@ function MainUI.new(options)
 				vLbl.Text = tostring(val)
 				fill.Size = UDim2.new(maxV > minV and (val - minV) / (maxV - minV) or 0, 0, 1, 0)
 				if saveNow and flag then cfg:Set(flag, val) end
-				if fire and type(p.Callback) == "function" then
+				if fire and not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, val)
 				end
 			end
@@ -646,18 +912,17 @@ function MainUI.new(options)
 					fromX(input.Position.X, false)
 				end
 			end)
-			local sMove = UserInputService.InputChanged:Connect(function(input)
+			track(UserInputService.InputChanged:Connect(function(input)
 				if draggingS and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					fromX(input.Position.X, false)
 				end
-			end)
-			local sEnd = UserInputService.InputEnded:Connect(function(input)
+			end))
+			track(UserInputService.InputEnded:Connect(function(input)
 				if draggingS and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 					draggingS = false
 					if flag then cfg:Set(flag, val) end
 				end
-			end)
-			holder.Destroying:Connect(function() sMove:Disconnect() sEnd:Disconnect() end)
+			end))
 
 			local obj = { Frame = holder }
 			function obj:Get() return val end
@@ -678,10 +943,12 @@ function MainUI.new(options)
 				BorderSizePixel = 0,
 				LayoutOrder = nextOrder(),
 			}, scroll)
-			round(holder, 8, THEME.stroke)
+			bind(holder, "BackgroundColor3", "card")
+			local st = round(holder, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
 			make("UIPadding", { PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, holder)
 
-			make("TextLabel", {
+			local tLbl = make("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 16),
 				BackgroundTransparency = 1,
 				Text = tostring(p.Title or "Input"),
@@ -690,6 +957,7 @@ function MainUI.new(options)
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Font = Enum.Font.GothamBold,
 			}, holder)
+			bind(tLbl, "TextColor3", "text")
 			local box = make("TextBox", {
 				AnchorPoint = Vector2.new(0, 1),
 				Position = UDim2.new(0, 0, 1, 0),
@@ -704,13 +972,17 @@ function MainUI.new(options)
 				Font = Enum.Font.Gotham,
 				ClearTextOnFocus = false,
 			}, holder)
-			round(box, 6, THEME.stroke)
+			bind(box, "BackgroundColor3", "btn")
+			bind(box, "TextColor3", "text")
+			bind(box, "PlaceholderColor3", "muted")
+			local bst = round(box, 6, THEME.stroke)
+			bind(bst, "Color", "stroke")
 			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, box)
 
 			box.FocusLost:Connect(function(enter)
 				val = box.Text
 				if flag then cfg:Set(flag, val) end
-				if type(p.Callback) == "function" then
+				if not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, val, enter)
 				end
 			end)
