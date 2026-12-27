@@ -490,17 +490,35 @@ function MainUI.new(options)
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundColor3 = THEME.card,
+			BackgroundTransparency = 0.08,
 			BorderSizePixel = 0,
+			ClipsDescendants = true,
 			ZIndex = 81,
 		}, notifHolder)
-		round(toast, 9, THEME.accent)
+		round(toast, 9, THEME.stroke)
+
+		-- Left accent bar
+		make("Frame", {
+			Position = UDim2.new(0, 6, 0, 8),
+			Size = UDim2.new(0, 3, 1, -20),
+			BackgroundColor3 = THEME.accent,
+			BorderSizePixel = 0,
+			ZIndex = 83,
+		}, toast)
+
+		local inner = make("Frame", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			ZIndex = 82,
+		}, toast)
 		make("UIPadding", {
 			PaddingTop = UDim.new(0, 8),
-			PaddingBottom = UDim.new(0, 8),
-			PaddingLeft = UDim.new(0, 12),
+			PaddingBottom = UDim.new(0, 12),
+			PaddingLeft = UDim.new(0, 18),
 			PaddingRight = UDim.new(0, 12),
-		}, toast)
-		make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, toast)
+		}, inner)
+		make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, inner)
 		make("TextLabel", {
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
@@ -513,7 +531,7 @@ function MainUI.new(options)
 			Font = Enum.Font.GothamBold,
 			LayoutOrder = 1,
 			ZIndex = 82,
-		}, toast)
+		}, inner)
 		if desc and tostring(desc) ~= "" then
 			make("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 0),
@@ -527,8 +545,28 @@ function MainUI.new(options)
 				Font = Enum.Font.Gotham,
 				LayoutOrder = 2,
 				ZIndex = 82,
-			}, toast)
+			}, inner)
 		end
+
+		-- Bottom countdown progress bar
+		local progTrack = make("Frame", {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 10, 1, -4),
+			Size = UDim2.new(1, -20, 0, 3),
+			BackgroundColor3 = THEME.btn,
+			BorderSizePixel = 0,
+			ZIndex = 82,
+		}, toast)
+		round(progTrack, 2)
+		local progFill = make("Frame", {
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = THEME.accent,
+			BorderSizePixel = 0,
+			ZIndex = 83,
+		}, progTrack)
+		round(progFill, 2)
+		TweenService:Create(progFill, TweenInfo.new(dur, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 1, 0) }):Play()
+
 		task.delay(dur, function()
 			if toast and toast.Parent then
 				toast:Destroy()

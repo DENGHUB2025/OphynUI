@@ -3301,11 +3301,13 @@ markTitleFont(hubTitle)
 		if KEYLESS then
 			if KL.autoconfirm and not checkingKey then
 				local sec = tonumber(KL.countdown) or 3
+				local origText = submitLabel.Text
 				for i = sec, 1, -1 do
 					if state.closing then return end
-					notify("Keyless Mode", "Loading script in " .. tostring(i) .. "s...", "info", "key")
+					submitLabel.Text = "Loading in " .. tostring(i) .. "s..."
 					task.wait(1)
 				end
+				submitLabel.Text = origText
 				if not state.closing and not checkingKey then
 					runKeyCheck("") -- the Callback receives an empty key in keyless mode
 				end
