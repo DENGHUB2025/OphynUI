@@ -20,14 +20,12 @@ local GLOW = Images.GLOW
 local CLOSE_ICON = Images.CLOSE_ICON
 local MOON_ICON = Images.MOON_ICON
 
-local function getResponsiveSize()
+local FINAL_W, FINAL_H = 460, 260
+local function getResponsiveScale()
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-	local w = math.clamp(math.floor(vp.X * 0.52), 460, 700)
-	local h = math.clamp(math.floor(vp.Y * 0.54), 290, 440)
-	return w, h
+	return math.clamp(math.min((vp.X * 0.58) / FINAL_W, (vp.Y * 0.62) / FINAL_H), 0.85, 1.6)
 end
-local FINAL_W, FINAL_H = getResponsiveSize()
 
 local NOTIF_W, NOTIF_H = 300, 70
 local NOTIF_TRANSPARENCY = 0.28
@@ -3156,9 +3154,14 @@ markTitleFont(hubTitle)
 			end
 		end)
 
-		-- Bottom-right resize handle (mouse & touch)
+		-- Bottom-right resize handle (scales entire UI proportionally via UIScale)
+		local uiScale = main:FindFirstChildOfClass("UIScale")
+		if not uiScale then
+			uiScale = make("UIScale", { Scale = getResponsiveScale() }, main)
+		end
+
 		local resizing = false
-		local resizeStart, resizeStartSize
+		local resizeStart, resizeStartScale
 		local resizeHandle = make("TextButton", {
 			Name = "ResizeHandle",
 			AnchorPoint = Vector2.new(1, 1),
@@ -3182,7 +3185,7 @@ markTitleFont(hubTitle)
 				resizing = true
 				snapLocked = true
 				resizeStart = input.Position
-				resizeStartSize = main.Size
+				resizeStartScale = uiScale.Scale
 			end
 		end)
 
@@ -3192,11 +3195,11 @@ markTitleFont(hubTitle)
 			end
 			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 				local delta = input.Position - resizeStart
+				local d = (delta.X / FINAL_W + delta.Y / FINAL_H) * 0.5
 				local cam = workspace.CurrentCamera
 				local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-				local newW = math.clamp(resizeStartSize.X.Offset + delta.X, 420, math.max(420, vp.X - 32))
-				local newH = math.clamp(resizeStartSize.Y.Offset + delta.Y, 260, math.max(260, vp.Y - 32))
-				main.Size = UDim2.new(0, newW, 0, newH)
+				local maxScale = math.clamp(math.min((vp.X - 32) / FINAL_W, (vp.Y - 32) / FINAL_H), 1.0, 2.2)
+				uiScale.Scale = math.clamp(resizeStartScale + d, 0.75, maxScale)
 			end
 		end)
 
