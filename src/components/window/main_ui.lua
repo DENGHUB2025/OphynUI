@@ -6,14 +6,14 @@ local Config = import("utilities/config")
 local MainUI = {}
 
 local THEME = {
-	bg = Color3.fromRGB(16, 18, 22),
-	panel = Color3.fromRGB(22, 25, 31),
-	card = Color3.fromRGB(28, 32, 40),
-	btn = Color3.fromRGB(36, 41, 51),
-	btnHover = Color3.fromRGB(48, 54, 66),
-	stroke = Color3.fromRGB(48, 54, 66),
-	text = Color3.fromRGB(240, 244, 250),
-	muted = Color3.fromRGB(148, 163, 184),
+	bg = Color3.fromRGB(11, 14, 12),
+	panel = Color3.fromRGB(15, 19, 16),
+	card = Color3.fromRGB(19, 25, 20),
+	btn = Color3.fromRGB(25, 33, 27),
+	btnHover = Color3.fromRGB(34, 46, 36),
+	stroke = Color3.fromRGB(34, 46, 37),
+	text = Color3.fromRGB(240, 245, 241),
+	muted = Color3.fromRGB(142, 160, 147),
 	accent = Color3.fromRGB(34, 197, 94),
 }
 
@@ -63,13 +63,13 @@ function MainUI.new(options)
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, gui)
-	round(main, 12, THEME.stroke)
+	round(main, 14, THEME.stroke)
 
-	-- Topbar (draggable)
+	-- Topbar (draggable, transparent so main's rounded corners stay smooth)
 	local topbar = make("Frame", {
 		Name = "Topbar",
 		Size = UDim2.new(1, 0, 0, 44),
-		BackgroundColor3 = THEME.panel,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Active = true,
 	}, main)
@@ -90,7 +90,7 @@ function MainUI.new(options)
 		Position = UDim2.new(1, -10, 0.5, 0),
 		Size = UDim2.new(0, 26, 0, 26),
 		BackgroundColor3 = THEME.btn,
-		Text = "✕",
+		Text = "X",
 		TextSize = 12,
 		TextColor3 = THEME.muted,
 		Font = Enum.Font.GothamBold,
@@ -115,7 +115,7 @@ function MainUI.new(options)
 	local sidebar = make("ScrollingFrame", {
 		Position = UDim2.new(0, 0, 0, 45),
 		Size = UDim2.new(0, SIDE_W, 1, -45),
-		BackgroundColor3 = THEME.panel,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 2,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -489,7 +489,7 @@ function MainUI.new(options)
 				Position = UDim2.new(1, -10, 0.5, 0),
 				Size = UDim2.new(0, 14, 0, 14),
 				BackgroundTransparency = 1,
-				Text = "▾",
+				Text = "v",
 				TextSize = 12,
 				TextColor3 = THEME.muted,
 				Font = Enum.Font.GothamBold,
@@ -511,7 +511,7 @@ function MainUI.new(options)
 				valLbl.Text = cur ~= nil and tostring(cur) or "None"
 				open = false
 				list.Visible = false
-				arr.Text = "▾"
+				arr.Text = "v"
 				if fire and type(p.Callback) == "function" then
 					task.spawn(p.Callback, cur)
 				end
@@ -543,7 +543,7 @@ function MainUI.new(options)
 			hdr.MouseButton1Click:Connect(function()
 				open = not open
 				list.Visible = open
-				arr.Text = open and "▴" or "▾"
+				arr.Text = open and "^" or "v"
 			end)
 
 			local obj = { Frame = holder }
