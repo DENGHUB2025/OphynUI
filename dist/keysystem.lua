@@ -177,17 +177,35 @@ local Config = import("utilities/config")
 
 local MainUI = {}
 
-local THEME = {
-	bg = Color3.fromRGB(11, 14, 12),
-	panel = Color3.fromRGB(15, 19, 16),
-	card = Color3.fromRGB(19, 25, 20),
-	btn = Color3.fromRGB(25, 33, 27),
-	btnHover = Color3.fromRGB(34, 46, 36),
-	stroke = Color3.fromRGB(34, 46, 37),
-	text = Color3.fromRGB(240, 245, 241),
-	muted = Color3.fromRGB(142, 160, 147),
-	accent = Color3.fromRGB(34, 197, 94),
-}
+local function resolveTheme()
+	local env = (type(getgenv) == "function" and getgenv()) or _G
+	local s = env and env.__OphynTheme
+	if type(s) == "table" then
+		return {
+			bg = s.bg or Color3.fromRGB(11, 14, 12),
+			panel = s.bg or Color3.fromRGB(15, 19, 16),
+			card = s.card or Color3.fromRGB(19, 25, 20),
+			btn = s.btn2 or Color3.fromRGB(25, 33, 27),
+			btnHover = s.btn2Hover or Color3.fromRGB(34, 46, 36),
+			stroke = s.stroke or Color3.fromRGB(34, 46, 37),
+			text = s.text or Color3.fromRGB(240, 245, 241),
+			muted = s.muted or Color3.fromRGB(142, 160, 147),
+			accent = s.accent or s.btn1 or Color3.fromRGB(34, 197, 94),
+		}
+	end
+	return {
+		bg = Color3.fromRGB(11, 14, 12),
+		panel = Color3.fromRGB(15, 19, 16),
+		card = Color3.fromRGB(19, 25, 20),
+		btn = Color3.fromRGB(25, 33, 27),
+		btnHover = Color3.fromRGB(34, 46, 36),
+		stroke = Color3.fromRGB(34, 46, 37),
+		text = Color3.fromRGB(240, 245, 241),
+		muted = Color3.fromRGB(142, 160, 147),
+		accent = Color3.fromRGB(34, 197, 94),
+	}
+end
+local THEME = resolveTheme()
 
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -3862,6 +3880,9 @@ local function applyTheme(name, time)
 
 	local oldFrom, oldTo = C.glowFrom, C.glowTo
 	loadTheme(theme)
+	local env = (type(getgenv) == "function" and getgenv()) or _G
+	env.__OphynTheme = C
+	env.__OphynThemeName = name
 
 	local style, dir = Enum.EasingStyle.Sine, Enum.EasingDirection.InOut
 	for i = #bindings, 1, -1 do

@@ -691,6 +691,9 @@ local function applyTheme(name, time)
 
 	local oldFrom, oldTo = C.glowFrom, C.glowTo
 	loadTheme(theme)
+	local env = (type(getgenv) == "function" and getgenv()) or _G
+	env.__OphynTheme = C
+	env.__OphynThemeName = name
 
 	local style, dir = Enum.EasingStyle.Sine, Enum.EasingDirection.InOut
 	for i = #bindings, 1, -1 do
