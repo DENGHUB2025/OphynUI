@@ -182,14 +182,20 @@ function MainUI.new(options)
 		Name = "Main",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.new(0, winW, 0, winH),
+		Size = UDim2.new(0, math.floor(winW * 0.9), 0, math.floor(winH * 0.9)),
 		BackgroundColor3 = THEME.bg,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, gui)
 	bind(main, "BackgroundColor3", "bg")
 	local mainStroke = round(main, 14, THEME.stroke)
 	bind(mainStroke, "Color", "stroke")
+	TweenService:Create(
+		main,
+		TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		{ Size = UDim2.new(0, winW, 0, winH), BackgroundTransparency = 0 }
+	):Play()
 
 	-- Soft ambient corner glows matching KeySystem 100%
 	local glowTop = make("ImageLabel", {
