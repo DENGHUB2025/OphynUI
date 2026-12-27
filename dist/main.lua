@@ -691,6 +691,59 @@ function MainUI.new(options)
 		end
 	end))
 
+	-- Floating Toggle Button (Mobile / Touch friendly, shown when main UI is hidden)
+	local fab = make("TextButton", {
+		Name = "FloatingToggle",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 16, 0.5, 0),
+		Size = UDim2.new(0, 44, 0, 44),
+		BackgroundColor3 = THEME.card,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "UI",
+		TextSize = 13,
+		TextColor3 = THEME.accent,
+		FontFace = FONT_BOLD,
+		Visible = false,
+		ZIndex = 95,
+	}, gui)
+	bind(fab, "BackgroundColor3", "card")
+	bind(fab, "TextColor3", "accent")
+	local fabStroke = round(fab, 22, THEME.accent)
+	bind(fabStroke, "Color", "accent")
+
+	local fabDragging, fabMoved = false, false
+	local fabStart, fabOrigin
+	track(fab.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			fabDragging = true
+			fabMoved = false
+			fabStart = input.Position
+			fabOrigin = fab.Position
+		end
+	end))
+	track(UserInputService.InputChanged:Connect(function(input)
+		if fabDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - fabStart
+			if delta.Magnitude > 6 then
+				fabMoved = true
+			end
+			fab.Position = UDim2.new(fabOrigin.X.Scale, fabOrigin.X.Offset + delta.X, fabOrigin.Y.Scale, fabOrigin.Y.Offset + delta.Y)
+		end
+	end))
+	track(UserInputService.InputEnded:Connect(function(input)
+		if fabDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			fabDragging = false
+			if not fabMoved then
+				main.Visible = true
+			end
+		end
+	end))
+
+	track(main:GetPropertyChangedSignal("Visible"):Connect(function()
+		fab.Visible = not main.Visible
+	end))
+
 	-- Hide / Show keybind (default LeftControl)
 	track(UserInputService.InputBegan:Connect(function(input, gp)
 		if not gp and input.KeyCode == toggleKey then
