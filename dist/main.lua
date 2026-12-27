@@ -703,7 +703,7 @@ function MainUI.new(options)
 		Name = "FloatingToggle",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 16, 0.5, 0),
-		Size = UDim2.new(0, 56, 0, 56),
+		Size = UDim2.new(0, 60, 0, 60),
 		BackgroundColor3 = THEME.card,
 		BackgroundTransparency = toggleIcon and 1 or 0,
 		BorderSizePixel = 0,
@@ -5278,7 +5278,7 @@ function UI.new(options)
 		iconsPreloaded = true
 	end)
 
-	local INTRO_SIZE = tonumber(cfg.startintro_size) or 80
+	local INTRO_SIZE = tonumber(cfg.startintro_size) or 120
 	local LOADING_TIME = 3 -- fixed: icons/images preload during this time
 	local SQUARE_TIME = tonumber(cfg.squareintro_time) or 1.2
 	local SHOW_SQUARE_CONTORN = asBool(cfg.squarecontorn, true)
@@ -5749,8 +5749,8 @@ function UI.new(options)
 
 	local introLogo = make("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, -14),
-		Size = UDim2.new(0, 88, 0, 88),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, 80, 0, 80),
 		BackgroundTransparency = 1,
 		Image = LOGO,
 		ImageColor3 = (cfg.Logo ~= nil and cfg.Logo ~= "") and WHITE or logoRole("accent"),

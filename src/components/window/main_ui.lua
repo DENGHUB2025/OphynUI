@@ -531,7 +531,7 @@ function MainUI.new(options)
 		Name = "FloatingToggle",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 16, 0.5, 0),
-		Size = UDim2.new(0, 56, 0, 56),
+		Size = UDim2.new(0, 60, 0, 60),
 		BackgroundColor3 = THEME.card,
 		BackgroundTransparency = toggleIcon and 1 or 0,
 		BorderSizePixel = 0,
