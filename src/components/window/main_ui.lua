@@ -1393,31 +1393,242 @@ function MainUI.new(options)
 			}, row)
 			round(swatch, 6, THEME.stroke)
 
+			-- Floating RGB ColorPicker popup
+			local cpOpen = false
+			local cpPop = make("Frame", {
+				Name = "ColorPickerPopup",
+				Size = UDim2.new(0, 220, 0, 152),
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
+				Visible = false,
+				ZIndex = 60,
+			}, gui)
+			bind(cpPop, "BackgroundColor3", "card")
+			local cpSt = round(cpPop, 10, THEME.stroke)
+			bind(cpSt, "Color", "stroke")
+
+			local rVal = math.floor(color.R * 255 + 0.5)
+			local gVal = math.floor(color.G * 255 + 0.5)
+			local bVal = math.floor(color.B * 255 + 0.5)
+
+			local hexLbl = make("TextLabel", {
+				Position = UDim2.new(0, 10, 0, 8),
+				Size = UDim2.new(1, -20, 0, 18),
+				BackgroundTransparency = 1,
+				Text = string.format("#%02X%02X%02X", rVal, gVal, bVal),
+				TextSize = 12,
+				TextColor3 = THEME.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.GothamBold,
+				ZIndex = 61,
+			}, cpPop)
+			bind(hexLbl, "TextColor3", "text")
+
 			local function applyColor(c)
 				color = c
+				rVal = math.floor(c.R * 255 + 0.5)
+				gVal = math.floor(c.G * 255 + 0.5)
+				bVal = math.floor(c.B * 255 + 0.5)
 				swatch.BackgroundColor3 = color
+				hexLbl.Text = string.format("#%02X%02X%02X", rVal, gVal, bVal)
 				if flag then
-					cfg:Set(flag, {
-						r = math.floor(c.R * 255 + 0.5),
-						g = math.floor(c.G * 255 + 0.5),
-						b = math.floor(c.B * 255 + 0.5),
-					})
+					cfg:Set(flag, { r = rVal, g = gVal, b = bVal })
 				end
 				if not unloaded and type(p.Callback) == "function" then
 					task.spawn(p.Callback, color)
 				end
 			end
 
+			local swatchRow = make("Frame", {
+				Position = UDim2.new(0, 10, 0, 30),
+				Size = UDim2.new(1, -20, 0, 20),
+				BackgroundTransparency = 1,
+				ZIndex = 61,
+			}, cpPop)
+			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, swatchRow)
+			for _, sc in ipairs(SWATCHES) do
+				local sb = make("TextButton", {
+					Size = UDim2.new(0, 22, 0, 20),
+					BackgroundColor3 = sc,
+					Text = "",
+					AutoButtonColor = false,
+					ZIndex = 62,
+				}, swatchRow)
+				round(sb, 5)
+				sb.MouseButton1Click:Connect(function()
+					applyColor(sc)
+				end)
+			end
+
+			local function rgbSlider(yOff, labelTxt, getV, setV, barColor)
+				make("TextLabel", {
+					Position = UDim2.new(0, 10, 0, yOff),
+					Size = UDim2.new(0, 18, 0, 16),
+					BackgroundTransparency = 1,
+					Text = labelTxt,
+					TextSize = 11,
+					TextColor3 = THEME.muted,
+					Font = Enum.Font.GothamBold,
+					ZIndex = 61,
+				}, cpPop)
+				local bar = make("Frame", {
+					Position = UDim2.new(0, 30, 0, yOff + 4),
+					Size = UDim2.new(1, -40, 0, 8),
+					BackgroundColor3 = THEME.btn,
+					BorderSizePixel = 0,
+					Active = true,
+					ZIndex = 61,
+				}, cpPop)
+				round(bar, 4)
+				local fill = make("Frame", {
+					Size = UDim2.new(getV() / 255, 0, 1, 0),
+					BackgroundColor3 = barColor,
+					BorderSizePixel = 0,
+					ZIndex = 62,
+				}, bar)
+				round(fill, 4)
+				local dragC = false
+				local function upd(x)
+					local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+					local v = math.floor(rel * 255 + 0.5)
+					setV(v)
+					fill.Size = UDim2.new(v / 255, 0, 1, 0)
+					applyColor(Color3.fromRGB(rVal, gVal, bVal))
+				end
+				bar.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						dragC = true
+						upd(input.Position.X)
+					end
+				end)
+				track(UserInputService.InputChanged:Connect(function(input)
+					if dragC and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+						upd(input.Position.X)
+					end
+				end))
+				track(UserInputService.InputEnded:Connect(function(input)
+					if dragC and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+						dragC = false
+					end
+				end))
+			end
+
+			rgbSlider(60, "R", function() return rVal end, function(v) rVal = v end, Color3.fromRGB(239, 68, 68))
+			rgbSlider(88, "G", function() return gVal end, function(v) gVal = v end, Color3.fromRGB(34, 197, 94))
+			rgbSlider(116, "B", function() return bVal end, function(v) bVal = v end, Color3.fromRGB(59, 130, 246))
+
 			swatch.MouseButton1Click:Connect(function()
-				idx = (idx % #SWATCHES) + 1
-				applyColor(SWATCHES[idx])
+				cpOpen = not cpOpen
+				if cpOpen then
+					local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
+					local x = math.clamp(swatch.AbsolutePosition.X + swatch.AbsoluteSize.X + 8, 10, math.max(10, vp.X - 230))
+					local y = math.clamp(swatch.AbsolutePosition.Y - 40, 10, math.max(10, vp.Y - 162))
+					cpPop.Position = UDim2.new(0, x, 0, y)
+				end
+				cpPop.Visible = cpOpen
 			end)
 
-			local obj = { Frame = row }
+			track(UserInputService.InputBegan:Connect(function(input)
+				if not cpOpen then return end
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					local pos = input.Position
+					local inP = pos.X >= cpPop.AbsolutePosition.X and pos.X <= cpPop.AbsolutePosition.X + cpPop.AbsoluteSize.X
+						and pos.Y >= cpPop.AbsolutePosition.Y and pos.Y <= cpPop.AbsolutePosition.Y + cpPop.AbsoluteSize.Y
+					local inS = pos.X >= swatch.AbsolutePosition.X and pos.X <= swatch.AbsolutePosition.X + swatch.AbsoluteSize.X
+						and pos.Y >= swatch.AbsolutePosition.Y and pos.Y <= swatch.AbsolutePosition.Y + swatch.AbsoluteSize.Y
+					if not inP and not inS then
+						cpOpen = false
+						cpPop.Visible = false
+					end
+				end
+			end))
+
+			row.Destroying:Connect(function() cpPop:Destroy() end)
+
+			local obj = { Frame = row, Popup = cpPop }
 			function obj:Get() return color end
 			function obj:Set(c) if typeof(c) == "Color3" then applyColor(c) end return self end
-			function obj:Destroy() row:Destroy() end
+			function obj:Destroy() cpPop:Destroy() row:Destroy() end
 			return obj
+		end
+
+		function tab:Group(title, defaultOpen)
+			local isOpen = defaultOpen ~= false
+			local card = make("Frame", {
+				Name = "Group",
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundColor3 = THEME.card,
+				BorderSizePixel = 0,
+				ClipsDescendants = true,
+				LayoutOrder = nextOrder(),
+			}, scroll)
+			bind(card, "BackgroundColor3", "card")
+			local st = round(card, 9, THEME.stroke)
+			bind(st, "Color", "stroke")
+			make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, card)
+
+			local hdr = make("TextButton", {
+				Size = UDim2.new(1, 0, 0, 36),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				LayoutOrder = 1,
+			}, card)
+			local tLbl = make("TextLabel", {
+				Position = UDim2.new(0, 12, 0, 0),
+				Size = UDim2.new(1, -36, 1, 0),
+				BackgroundTransparency = 1,
+				Text = tostring(title or "Group"),
+				TextSize = 13,
+				TextColor3 = THEME.accent,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = Enum.Font.GothamBold,
+			}, hdr)
+			bind(tLbl, "TextColor3", "accent")
+			local arr = make("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundTransparency = 1,
+				Text = isOpen and "v" or ">",
+				TextSize = 12,
+				TextColor3 = THEME.muted,
+				Font = Enum.Font.GothamBold,
+			}, hdr)
+			bind(arr, "TextColor3", "muted")
+
+			local body = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				Visible = isOpen,
+				LayoutOrder = 2,
+			}, card)
+			make("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, body)
+			make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+
+			hdr.MouseButton1Click:Connect(function()
+				isOpen = not isOpen
+				body.Visible = isOpen
+				arr.Text = isOpen and "v" or ">"
+			end)
+
+			local grp = { Frame = card, Container = body }
+			function grp:Add(item)
+				if type(item) == "table" and item.Frame then
+					item.Frame.Parent = body
+				end
+				return item
+			end
+			function grp:SetOpen(v)
+				isOpen = v == true
+				body.Visible = isOpen
+				arr.Text = isOpen and "v" or ">"
+				return self
+			end
+			function grp:Destroy() card:Destroy() end
+			return grp
 		end
 
 		return tab
