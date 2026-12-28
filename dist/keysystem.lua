@@ -1762,6 +1762,7 @@ function MainUI.new(options)
 			round(knob, 7, THEME.accent)
 
 			local draggingS = false
+			local dragStartValue
 			local function applyV(v, fire, saveNow)
 				local num = tonumber(v) or val
 				local snapped = math.floor(((num - minV) / step) + 0.5) * step + minV
@@ -1781,10 +1782,11 @@ function MainUI.new(options)
 			end)
 			local function fromX(x, saveNow)
 				local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
-				applyV(minV + rel * (maxV - minV), true, saveNow)
+				applyV(minV + rel * (maxV - minV), false, saveNow)
 			end
 			bar.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragStartValue = val
 					draggingS = true
 					fromX(input.Position.X, false)
 				end
@@ -1797,7 +1799,7 @@ function MainUI.new(options)
 			track(UserInputService.InputEnded:Connect(function(input)
 				if draggingS and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 					draggingS = false
-					if flag then cfg:Set(flag, val) end
+					if val ~= dragStartValue then applyV(val, true, true) end
 				end
 			end))
 
@@ -4704,6 +4706,7 @@ function Pages.new(ctx)
 			round(fill, 4)
 
 			local dragging = false
+			local dragStartValue
 			local function applyValue(v, fire, saveNow)
 				local snapped = math.floor(((v - minV) / step) + 0.5) * step + minV
 				value = math.clamp(snapped, minV, maxV)
@@ -4725,11 +4728,12 @@ function Pages.new(ctx)
 
 			local function updateFromX(x, saveNow)
 				local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
-				applyValue(minV + rel * (maxV - minV), true, saveNow)
+				applyValue(minV + rel * (maxV - minV), false, saveNow)
 			end
 
 			bar.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragStartValue = value
 					dragging = true
 					updateFromX(input.Position.X, false)
 				end
@@ -4742,9 +4746,7 @@ function Pages.new(ctx)
 			local sEnd = UserInputService.InputEnded:Connect(function(input)
 				if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 					dragging = false
-					if flag then
-						defaultCfg:Set(flag, value)
-					end
+					if value ~= dragStartValue then applyValue(value, true, true) end
 				end
 			end)
 			holder.Destroying:Connect(function()
