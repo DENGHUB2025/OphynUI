@@ -855,7 +855,12 @@ function MainUI.new(options)
 	end))
 
 	local savedFab = cfg:Get("__floatingToggle", nil)
-	local fabEnabled = savedFab ~= nil and (savedFab == true) or (options.FloatingToggle ~= false)
+	local fabEnabled
+	if type(savedFab) == "boolean" then
+		fabEnabled = savedFab
+	else
+		fabEnabled = options.FloatingToggle ~= false
+	end
 
 	local function updateFabVisibility()
 		fab.Visible = fabEnabled and not main.Visible
@@ -1335,8 +1340,16 @@ function MainUI.new(options)
 		function tab:Toggle(p)
 			p = type(p) == "table" and p or {}
 			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
-			local saved = flag and cfg:Get(flag, nil) or nil
-			local val = saved ~= nil and (saved == true) or (p.Default == true)
+			local saved = nil
+			if flag then
+				saved = cfg:Get(flag, nil)
+			end
+			local val
+			if type(saved) == "boolean" then
+				val = saved
+			else
+				val = p.Default == true
+			end
 
 			local row = make("TextButton", {
 				Size = UDim2.new(1, 0, 0, 44),
