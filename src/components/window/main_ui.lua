@@ -56,7 +56,8 @@ function MainUI.new(options)
 	end
 
 	local cfg = Config.new(options.Folder or "OphynUI", options.FolderGame)
-	local toggleKey = options.Keybind or Enum.KeyCode.LeftControl
+	local savedToggleKey = cfg:Get("__toggleKey", nil)
+	local toggleKey = (type(savedToggleKey) == "string" and Enum.KeyCode[savedToggleKey]) or options.Keybind or Enum.KeyCode.LeftControl
 	local winW = math.clamp(tonumber(options.Width) or 600, 460, 760)
 	local winH = math.clamp(tonumber(options.Height) or 400, 280, 520)
 
@@ -552,10 +553,8 @@ function MainUI.new(options)
 		end
 	end))
 
-	local fabEnabled = cfg:Get("__floatingToggle", true)
-	if options.FloatingToggle ~= nil then
-		fabEnabled = options.FloatingToggle == true
-	end
+	local savedFab = cfg:Get("__floatingToggle", nil)
+	local fabEnabled = savedFab ~= nil and (savedFab == true) or (options.FloatingToggle ~= false)
 
 	local function updateFabVisibility()
 		fab.Visible = fabEnabled and not main.Visible
@@ -1611,6 +1610,9 @@ function MainUI.new(options)
 			local flag = (p.Save ~= false) and (p.Flag or p.Title) or nil
 			local savedName = flag and cfg:Get(flag, nil) or nil
 			local currentKey = (savedName and Enum.KeyCode[savedName]) or p.Default or toggleKey
+			if p.IsToggleKey then
+				toggleKey = currentKey
+			end
 			local listening = false
 
 			local row = make("Frame", {
@@ -1676,6 +1678,9 @@ function MainUI.new(options)
 				if typeof(kc) == "EnumItem" then
 					currentKey = kc
 					keyBtn.Text = kc.Name
+					if p.IsToggleKey then
+						toggleKey = kc
+					end
 					if flag then cfg:Set(flag, kc.Name) end
 				end
 				return self
