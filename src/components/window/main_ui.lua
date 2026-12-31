@@ -2398,6 +2398,147 @@ function MainUI.new(options)
 			return obj
 		end
 
+		local subBar = nil
+		local subBarScroll = nil
+		local subTabs = {}
+		local function ensureSubBar()
+			if subBar then return end
+			subBar = make("Frame", {
+				Name = "SubTabBar",
+				Size = UDim2.new(1, 0, 0, 34),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				LayoutOrder = -1,
+			}, scroll)
+			subBarScroll = make("ScrollingFrame", {
+				Size = UDim2.new(1, 0, 1, -2),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ScrollBarThickness = 0,
+				ScrollingDirection = Enum.ScrollingDirection.X,
+				CanvasSize = UDim2.new(0, 0, 0, 0),
+				AutomaticCanvasSize = Enum.AutomaticSize.X,
+			}, subBar)
+			make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				Padding = UDim.new(0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+			}, subBarScroll)
+			local div = make("Frame", {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 0, 1, 0),
+				Size = UDim2.new(1, 0, 0, 1),
+				BackgroundColor3 = THEME.stroke,
+				BorderSizePixel = 0,
+			}, subBar)
+			bind(div, "BackgroundColor3", "stroke")
+		end
+
+		function tab:SubTab(subProps)
+			subProps = type(subProps) == "table" and subProps or { Title = subProps }
+			ensureSubBar()
+			local sOrder = #subTabs + 1
+			local sTitle = tostring(subProps.Title or ("Sub " .. sOrder))
+
+			local sBtn = make("TextButton", {
+				Size = UDim2.new(0, 0, 0, 26),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = THEME.card,
+				BackgroundTransparency = 1,
+				Text = sTitle,
+				TextSize = 12,
+				TextColor3 = THEME.muted,
+				Font = Enum.Font.GothamMedium,
+				AutoButtonColor = false,
+				LayoutOrder = sOrder,
+			}, subBarScroll)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, sBtn)
+			round(sBtn, 7)
+
+			local sLine = make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, 0),
+				Size = UDim2.new(0.6, 0, 0, 2),
+				BackgroundColor3 = THEME.accent,
+				BorderSizePixel = 0,
+				Visible = false,
+			}, sBtn)
+			round(sLine, 1)
+			bind(sLine, "BackgroundColor3", "accent")
+
+			local sFrame = make("Frame", {
+				Name = "SubTab_" .. sTitle,
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Visible = false,
+				LayoutOrder = 1,
+			}, scroll)
+			make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, sFrame)
+
+			local sEntry = { btn = sBtn, line = sLine, frame = sFrame, title = sTitle }
+			local function selectSub()
+				for _, st in ipairs(subTabs) do
+					st.frame.Visible = false
+					st.btn.BackgroundTransparency = 1
+					st.btn.TextColor3 = THEME.muted
+					st.btn.Font = Enum.Font.GothamMedium
+					st.line.Visible = false
+				end
+				sFrame.Visible = true
+				sBtn.BackgroundTransparency = 0
+				sBtn.BackgroundColor3 = THEME.card
+				sBtn.TextColor3 = THEME.text
+				sBtn.Font = Enum.Font.GothamBold
+				sLine.Visible = true
+			end
+			sEntry.select = selectSub
+			sBtn.MouseButton1Click:Connect(selectSub)
+			onTheme(sBtn, function()
+				if sFrame.Visible then
+					tween(sBtn, 0.2, { BackgroundColor3 = THEME.card, TextColor3 = THEME.text })
+				else
+					tween(sBtn, 0.2, { TextColor3 = THEME.muted })
+				end
+			end)
+			table.insert(subTabs, sEntry)
+			if #subTabs == 1 then
+				selectSub()
+			end
+
+			local sub = { Frame = sFrame, Button = sBtn, Select = selectSub }
+			local origMethods = {}
+			setmetatable(sub, {
+				__index = function(_, key)
+					local m = tab[key]
+					if type(m) ~= "function" or key == "SubTab" or key == "Destroy" or key == "Clear" then
+						return m
+					end
+					if not origMethods[key] then
+						origMethods[key] = function(_, ...)
+							local prevScroll = scroll
+							scroll = sFrame
+							local res = m(tab, ...)
+							scroll = prevScroll
+							return res
+						end
+					end
+					return origMethods[key]
+				end
+			})
+
+			function sub:Clear()
+				for _, child in ipairs(sFrame:GetChildren()) do
+					if child:IsA("GuiObject") then child:Destroy() end
+				end
+				return self
+			end
+
+			return sub
+		end
+
 		function tab:Clear()
 			for _, child in ipairs(scroll:GetChildren()) do
 				if child:IsA("GuiObject") then

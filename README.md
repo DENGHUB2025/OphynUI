@@ -171,6 +171,7 @@ KeySystem.new({
 | `tab:Keybind(p)` | `Get()`, `Set(kc)`, `SetVisible(v)`, `Destroy()` |
 | `tab:ColorPicker(p)` | `Get()`, `Set(c)`, `SetVisible(v)`, `Destroy()` |
 | `tab:Group(title, defaultOpen)` | `Add(item)`, `SetOpen(v)`, `SetVisible(v)`, `Destroy()` |
+| `tab:SubTab(props)` | Horizontal sub-tab inside a tab (`{ Title }`); supports all tab components + `Select()`, `Clear()` |
 | `tab:ProgressBar(p)` | `Get()`, `Set(v)`, `SetTitle(s)`, `SetVisible(v)`, `Destroy()` |
 | `tab:StatCard(p)` | `SetValue(v)`, `SetTitle(s)`, `SetVisible(v)`, `Destroy()` |
 | `tab:Image(p)` | `SetImage(id)`, `SetTitle(s)`, `SetVisible(v)`, `Destroy()` |
