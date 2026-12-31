@@ -51,15 +51,11 @@ return function(window, ctx, sopts)
 	})
 
 	tab:Section("Performance & AFK")
-	local afkEnabled = false
+	local afkEnabled = ctx.cfg:Get("__antiAfk", false) == true
 	local function sendAntiAfk()
 		pcall(function()
-			local cam = workspace.CurrentCamera
-			local cf = (cam and cam.CFrame) or CFrame.new()
 			VirtualUser:CaptureController()
-			VirtualUser:Button2Down(Vector2.new(0, 0), cf)
-			task.wait(0.05)
-			VirtualUser:Button2Up(Vector2.new(0, 0), cf)
+			VirtualUser:ClickButton2(Vector2.new())
 		end)
 	end
 	if LocalPlayer then
@@ -69,10 +65,18 @@ return function(window, ctx, sopts)
 			end
 		end))
 	end
+	task.spawn(function()
+		while not window.Unloaded do
+			task.wait(60)
+			if afkEnabled and not window.Unloaded then
+				sendAntiAfk()
+			end
+		end
+	end)
 	tab:Toggle({
 		Title = "Anti AFK",
 		Flag = "__antiAfk",
-		Default = ctx.cfg:Get("__antiAfk", false),
+		Default = afkEnabled,
 		Callback = function(v)
 			afkEnabled = v == true
 			ctx.cfg:Set("__antiAfk", afkEnabled)
