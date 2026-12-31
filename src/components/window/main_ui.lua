@@ -90,10 +90,15 @@ function MainUI.new(options)
 	end
 
 	local bindings = {}
+	local themeListeners = {}
 	local function bind(inst, prop, role)
 		table.insert(bindings, { inst, prop, role })
 		inst[prop] = THEME[role]
 		return inst
+	end
+	local function onTheme(inst, fn)
+		table.insert(themeListeners, { inst, fn })
+		fn()
 	end
 
 	local function applyTheme(preset)
@@ -120,6 +125,14 @@ function MainUI.new(options)
 				tween(b[1], 0.25, { [b[2]] = THEME[b[3]] })
 			else
 				table.remove(bindings, i)
+			end
+		end
+		for i = #themeListeners, 1, -1 do
+			local l = themeListeners[i]
+			if l[1] and l[1].Parent then
+				l[2]()
+			else
+				table.remove(themeListeners, i)
 			end
 		end
 	end
@@ -1102,6 +1115,10 @@ function MainUI.new(options)
 					task.spawn(p.Callback, val)
 				end
 			end
+			onTheme(sw, function()
+				tween(sw, 0.25, { BackgroundColor3 = val and THEME.accent or THEME.btn })
+				tween(knob, 0.25, { BackgroundColor3 = val and contrastOn(THEME.accent) or Color3.new(1, 1, 1) })
+			end)
 			row.MouseButton1Click:Connect(function() apply(not val, true) end)
 			local obj = { Frame = row }
 			function obj:Get() return val end
@@ -1189,17 +1206,36 @@ function MainUI.new(options)
 				Font = Enum.Font.Gotham,
 			}, hdr)
 			bind(valLbl, "TextColor3", "muted")
-			local arrLbl = make("TextLabel", {
+			local chevron = make("Frame", {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10, 0.5, 0),
-				Size = UDim2.new(0, 14, 0, 14),
+				Size = UDim2.new(0, 12, 0, 12),
 				BackgroundTransparency = 1,
-				Text = ">",
-				TextSize = 12,
-				TextColor3 = THEME.muted,
-				Font = Enum.Font.GothamBold,
+				BorderSizePixel = 0,
 			}, hdr)
-			bind(arrLbl, "TextColor3", "muted")
+			local chevTop = make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, -2.5),
+				Size = UDim2.new(0, 6, 0, 1.8),
+				Rotation = 45,
+				BackgroundColor3 = THEME.muted,
+				BorderSizePixel = 0,
+			}, chevron)
+			round(chevTop, 1)
+			local chevBot = make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, 2.5),
+				Size = UDim2.new(0, 6, 0, 1.8),
+				Rotation = -45,
+				BackgroundColor3 = THEME.muted,
+				BorderSizePixel = 0,
+			}, chevron)
+			round(chevBot, 1)
+			onTheme(chevron, function()
+				local col = open and THEME.accent or THEME.muted
+				tween(chevTop, 0.2, { BackgroundColor3 = col })
+				tween(chevBot, 0.2, { BackgroundColor3 = col })
+			end)
 
 			-- Floating popup overlay (never stretches parent UI)
 			local POP_W, POP_MAX_H = 220, 260
@@ -1235,7 +1271,34 @@ function MainUI.new(options)
 			bind(searchBox, "PlaceholderColor3", "muted")
 			local sbs = round(searchBox, 6, THEME.stroke)
 			bind(sbs, "Color", "stroke")
-			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, searchBox)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 24) }, searchBox)
+
+			local clearBtn = make("TextButton", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -12, 0, 22),
+				Size = UDim2.new(0, 18, 0, 18),
+				BackgroundTransparency = 1,
+				Text = "×",
+				TextSize = 14,
+				TextColor3 = THEME.muted,
+				Font = Enum.Font.GothamBold,
+				Visible = false,
+				ZIndex = 52,
+			}, popup)
+			bind(clearBtn, "TextColor3", "muted")
+
+			local emptyLbl = make("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 32),
+				BackgroundTransparency = 1,
+				Text = "No matches",
+				TextSize = 12,
+				TextColor3 = THEME.muted,
+				Font = Enum.Font.Gotham,
+				Visible = false,
+				LayoutOrder = 999999,
+				ZIndex = 52,
+			}, list)
+			bind(emptyLbl, "TextColor3", "muted")
 
 			local list = make("ScrollingFrame", {
 				Position = UDim2.new(0, 0, 0, 42),
@@ -1257,7 +1320,9 @@ function MainUI.new(options)
 			local function closePopup()
 				open = false
 				popup.Visible = false
-				arrLbl.Text = ">"
+				tween(chevron, 0.16, { Rotation = 0 })
+				tween(chevTop, 0.16, { BackgroundColor3 = THEME.muted })
+				tween(chevBot, 0.16, { BackgroundColor3 = THEME.muted })
 			end
 
 			local function placePopup()
@@ -1291,16 +1356,20 @@ function MainUI.new(options)
 					if c:IsA("TextButton") then c:Destroy() end
 				end
 				local query = (searchBox.Text or ""):lower()
+				local shown = 0
+				local firstSelIdx = nil
 				for i, opt in ipairs(values) do
 					local label = tostring(opt)
 					if query == "" or label:lower():find(query, 1, true) then
+						shown += 1
 						local isSel = isMulti and selected[label] == true or (not isMulti and tostring(cur) == label)
+						if isSel and not firstSelIdx then firstSelIdx = shown end
 						local b = make("TextButton", {
 							Size = UDim2.new(1, 0, 0, 28),
-							BackgroundColor3 = isSel and THEME.accent or THEME.btn,
-							Text = (isMulti and (isSel and "[x] " or "[ ] ") or "  ") .. label,
+							BackgroundColor3 = THEME.btn,
+							Text = label,
 							TextSize = 12,
-							TextColor3 = isSel and contrastOn(THEME.accent) or THEME.text,
+							TextColor3 = isSel and THEME.accent or THEME.text,
 							TextXAlignment = Enum.TextXAlignment.Left,
 							Font = isSel and Enum.Font.GothamBold or Enum.Font.Gotham,
 							AutoButtonColor = false,
@@ -1308,6 +1377,29 @@ function MainUI.new(options)
 							ZIndex = 52,
 						}, list)
 						round(b, 6)
+						make("UIPadding", { PaddingLeft = UDim.new(0, isMulti and 26 or 12), PaddingRight = UDim.new(0, 8) }, b)
+						if isSel then
+							local bar = make("Frame", {
+								AnchorPoint = Vector2.new(0, 0.5),
+								Position = UDim2.new(0, isMulti and -22 or -8, 0.5, 0),
+								Size = UDim2.new(0, 3, 0, 14),
+								BackgroundColor3 = THEME.accent,
+								BorderSizePixel = 0,
+								ZIndex = 53,
+							}, b)
+							round(bar, 2)
+						end
+						if isMulti then
+							local box = make("Frame", {
+								AnchorPoint = Vector2.new(0, 0.5),
+								Position = UDim2.new(0, -18, 0.5, 0),
+								Size = UDim2.new(0, 12, 0, 12),
+								BackgroundColor3 = isSel and THEME.accent or THEME.card,
+								BorderSizePixel = 0,
+								ZIndex = 53,
+							}, b)
+							round(box, 3, isSel and THEME.accent or THEME.stroke)
+						end
 						b.MouseButton1Click:Connect(function()
 							if isMulti then
 								selected[label] = not selected[label]
@@ -1325,9 +1417,18 @@ function MainUI.new(options)
 						end)
 					end
 				end
+				emptyLbl.Visible = (shown == 0)
+				if open and firstSelIdx and query == "" then
+					list.CanvasPosition = Vector2.new(0, math.max(0, (firstSelIdx - 2) * 32))
+				end
 			end
 
+			clearBtn.MouseButton1Click:Connect(function()
+				searchBox.Text = ""
+			end)
+
 			searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+				clearBtn.Visible = (searchBox.Text ~= "")
 				if open then rebuild() end
 			end)
 
@@ -1336,13 +1437,22 @@ function MainUI.new(options)
 					closePopup()
 				else
 					searchBox.Text = ""
-					rebuild()
+					clearBtn.Visible = false
 					placePopup()
 					open = true
 					popup.Visible = true
-					arrLbl.Text = "<"
+					rebuild()
+					tween(chevron, 0.16, { Rotation = 90 })
+					tween(chevTop, 0.16, { BackgroundColor3 = THEME.accent })
+					tween(chevBot, 0.16, { BackgroundColor3 = THEME.accent })
 				end
 			end)
+
+			track(scroll:GetPropertyChangedSignal("Visible"):Connect(function()
+				if open and not scroll.Visible then
+					closePopup()
+				end
+			end))
 
 			track(UserInputService.InputBegan:Connect(function(input)
 				if not open then return end
