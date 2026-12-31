@@ -11,6 +11,23 @@ return function(window, ctx, sopts)
 	})
 
 	tab:Section("UI Controls")
+		local autoHide = ctx.cfg:Get("__autoHideAfterExec", false) == true
+		tab:Toggle({
+			Title = "Auto Hide UI After Exec",
+			Flag = "__autoHideAfterExec",
+			Default = autoHide,
+			Callback = function(v)
+				autoHide = v == true
+				ctx.cfg:Set("__autoHideAfterExec", autoHide)
+			end,
+		})
+		if autoHide then
+			task.defer(function()
+				if not window.Unloaded then
+					window:SetVisible(false)
+				end
+			end)
+		end
 	tab:Toggle({
 		Title = "Floating Toggle Button",
 		Flag = "__floatingToggle",
