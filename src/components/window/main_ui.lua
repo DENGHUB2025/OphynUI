@@ -3,6 +3,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Config = import("utilities/config")
 local Images = import("images/images")
+local Lucide = import("utilities/lucide")
 
 local MainUI = {}
 
@@ -151,6 +152,18 @@ function MainUI.new(options)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, CoreGui)
 
+	local function screenSize()
+		local a = gui.AbsoluteSize
+		return (a.X > 0 and a.Y > 0) and a or Vector2.new(1280, 720)
+	end
+
+	-- 460x280 .. 760x520, smaller only when the screen itself is smaller
+	local function fitSize(w, h)
+		local a = screenSize()
+		local maxW, maxH = math.min(760, a.X - 16), math.min(520, a.Y - 16)
+		return UDim2.new(0, math.clamp(w, math.min(460, maxW), maxW), 0, math.clamp(h, math.min(280, maxH), maxH))
+	end
+
 	local main = make("Frame", {
 		Name = "Main",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -164,6 +177,17 @@ function MainUI.new(options)
 	bind(main, "BackgroundColor3", "bg")
 	local mainStroke = round(main, 14, THEME.stroke)
 	bind(mainStroke, "Color", "stroke")
+
+	-- Offsets are from the screen centre; the topbar always stays reachable
+	local function placeMain(x, y)
+		local a, s = screenSize(), main.Size
+		local halfW, halfH = s.X.Offset / 2, s.Y.Offset / 2
+		local limX = a.X / 2 + halfW - 120
+		main.Position = UDim2.new(
+			0.5, math.clamp(x, -limX, limX),
+			0.5, math.clamp(y, halfH - a.Y / 2, a.Y / 2 + halfH - 44)
+		)
+	end
 
 	-- Smooth loading intro overlay matching KeySystem
 	local introOverlay = make("Frame", {
@@ -211,7 +235,7 @@ function MainUI.new(options)
 		TweenService:Create(
 			main,
 			TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-			{ Size = UDim2.new(0, winW, 0, winH) }
+			{ Size = fitSize(winW, winH) }
 		):Play()
 		task.wait(0.35)
 		TweenService:Create(
@@ -227,6 +251,11 @@ function MainUI.new(options)
 		task.wait(0.32)
 		if spinConn then spinConn:Disconnect() end
 		if introOverlay.Parent then introOverlay:Destroy() end
+		local function refit()
+			main.Size = fitSize(winW, winH)
+			placeMain(main.Position.X.Offset, main.Position.Y.Offset)
+		end
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
 	end)
 
 	-- Soft ambient corner glows matching KeySystem 100%
@@ -288,20 +317,19 @@ function MainUI.new(options)
 	}, titleRow)
 	bind(titleLbl, "TextColor3", "text")
 
-	if options.Subtitle and tostring(options.Subtitle) ~= "" then
-		local subLbl = make("TextLabel", {
-			Size = UDim2.new(0, 0, 1, 0),
-			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundTransparency = 1,
-			Text = tostring(options.Subtitle),
-			TextSize = 13,
-			TextColor3 = THEME.muted,
-			Font = Enum.Font.Gotham,
-			LayoutOrder = 2,
-			ZIndex = 2,
-		}, titleRow)
-		bind(subLbl, "TextColor3", "muted")
-	end
+	local subLbl = make("TextLabel", {
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Text = tostring(options.Subtitle or ""),
+		TextSize = 13,
+		TextColor3 = THEME.muted,
+		Font = Enum.Font.Gotham,
+		LayoutOrder = 2,
+		ZIndex = 2,
+	}, titleRow)
+	subLbl.Visible = subLbl.Text ~= ""
+	bind(subLbl, "TextColor3", "muted")
 
 	if options.Version and tostring(options.Version) ~= "" then
 		local pill = make("Frame", {
@@ -315,16 +343,17 @@ function MainUI.new(options)
 		bind(pill, "BackgroundColor3", "accent")
 		round(pill, 10)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, pill)
-		make("TextLabel", {
+		local verLbl = make("TextLabel", {
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			Text = tostring(options.Version),
 			TextSize = 11,
-			TextColor3 = (THEME.accent.R * 0.299 + THEME.accent.G * 0.587 + THEME.accent.B * 0.114) > 0.65 and Color3.fromRGB(12, 14, 12) or Color3.new(1, 1, 1),
+			TextColor3 = contrastOn(THEME.accent),
 			Font = Enum.Font.GothamBold,
 			ZIndex = 2,
 		}, pill)
+		onTheme(verLbl, function() verLbl.TextColor3 = contrastOn(THEME.accent) end)
 	end
 
 	-- Right controls: Theme (Moon icon), Minimize (-), Close/Unload (X)
@@ -400,7 +429,7 @@ function MainUI.new(options)
 	bind(topDiv, "BackgroundColor3", "stroke")
 
 	-- Sidebar (transparent for smooth corners)
-	local SIDE_W = 148
+	local SIDE_W = 156
 	local sidebar = make("ScrollingFrame", {
 		Position = UDim2.new(0, 0, 0, 45),
 		Size = UDim2.new(0, SIDE_W, 1, -45),
@@ -446,7 +475,7 @@ function MainUI.new(options)
 	track(UserInputService.InputChanged:Connect(function(input)
 		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local d = input.Position - dragStart
-			main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+			placeMain(startPos.X.Offset + d.X, startPos.Y.Offset + d.Y)
 		end
 	end))
 	track(UserInputService.InputEnded:Connect(function(input)
@@ -480,10 +509,9 @@ function MainUI.new(options)
 	track(UserInputService.InputChanged:Connect(function(input)
 		if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local d = input.Position - rStart
-			local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-			local maxW = math.min(760, math.max(460, vp.X - 32))
-			local maxH = math.min(520, math.max(280, vp.Y - 32))
-			main.Size = UDim2.new(0, math.clamp(rSize.X.Offset + d.X, 460, maxW), 0, math.clamp(rSize.Y.Offset + d.Y, 280, maxH))
+			main.Size = fitSize(rSize.X.Offset + d.X, rSize.Y.Offset + d.Y)
+			winW, winH = main.Size.X.Offset, main.Size.Y.Offset
+			placeMain(main.Position.X.Offset, main.Position.Y.Offset)
 		end
 	end))
 	track(UserInputService.InputEnded:Connect(function(input)
@@ -735,9 +763,8 @@ function MainUI.new(options)
 	end
 
 	function window:SetSubtitle(s)
-		if subLbl then
-			subLbl.Text = tostring(s or "")
-		end
+		subLbl.Text = tostring(s or "")
+		subLbl.Visible = subLbl.Text ~= ""
 		return self
 	end
 
@@ -774,10 +801,10 @@ function MainUI.new(options)
 			BorderSizePixel = 0,
 			ZIndex = 91,
 		}, overlay)
-		round(box, 10, THEME.stroke)
+		bind(round(box, 10, THEME.stroke), "Color", "stroke")
 		bind(box, "BackgroundColor3", "card")
 
-		make("TextLabel", {
+		local dTitle = make("TextLabel", {
 			Size = UDim2.new(1, -28, 0, 26),
 			Position = UDim2.new(0, 14, 0, 14),
 			BackgroundTransparency = 1,
@@ -789,7 +816,9 @@ function MainUI.new(options)
 			ZIndex = 92,
 		}, box)
 
-		make("TextLabel", {
+		bind(dTitle, "TextColor3", "text")
+
+		local dDesc = make("TextLabel", {
 			Size = UDim2.new(1, -28, 0, 52),
 			Position = UDim2.new(0, 14, 0, 42),
 			BackgroundTransparency = 1,
@@ -803,6 +832,8 @@ function MainUI.new(options)
 			ZIndex = 92,
 		}, box)
 
+		bind(dDesc, "TextColor3", "muted")
+
 		local cancelBtn = make("TextButton", {
 			Size = UDim2.new(0, 138, 0, 32),
 			Position = UDim2.new(0, 14, 1, -46),
@@ -815,6 +846,8 @@ function MainUI.new(options)
 			ZIndex = 92,
 		}, box)
 		round(cancelBtn, 7)
+		bind(cancelBtn, "BackgroundColor3", "btn")
+		bind(cancelBtn, "TextColor3", "text")
 
 		local confirmBtn = make("TextButton", {
 			Size = UDim2.new(0, 138, 0, 32),
@@ -828,6 +861,8 @@ function MainUI.new(options)
 			ZIndex = 92,
 		}, box)
 		round(confirmBtn, 7)
+		bind(confirmBtn, "BackgroundColor3", "accent")
+		onTheme(confirmBtn, function() confirmBtn.TextColor3 = contrastOn(THEME.accent) end)
 
 		local closed = false
 		local function close()
@@ -887,6 +922,7 @@ function MainUI.new(options)
 			TextSize = 13,
 			TextColor3 = THEME.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			Font = Enum.Font.GothamMedium,
 			AutoButtonColor = false,
 			LayoutOrder = order,
@@ -894,6 +930,23 @@ function MainUI.new(options)
 		}, sidebar)
 		bind(btn, "BackgroundColor3", "btn")
 		round(btn, 7)
+
+		local icon = nil
+		local iconValue = tostring(props.Icon or "")
+		if iconValue ~= "" then
+			btn.Text = tostring(props.Title or ("Tab " .. order))
+			make("UIPadding", { PaddingLeft = UDim.new(0, 28) }, btn)
+			icon = make("ImageLabel", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, -20, 0.5, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 3,
+			}, btn)
+			Lucide.apply(icon, iconValue:match("^%d+$") and ("rbxassetid://" .. iconValue) or iconValue)
+		end
+		local tintIcon = icon ~= nil and Lucide.isName(iconValue)
 
 		local scroll = make("ScrollingFrame", {
 			Size = UDim2.new(1, 0, 1, 0),
@@ -919,17 +972,21 @@ function MainUI.new(options)
 
 		local function select()
 			for _, t in ipairs(tabs) do
-				t.scroll.Visible = false
-				t.btn.BackgroundTransparency = 1
-				t.btn.TextColor3 = THEME.muted
+				t.scroll.Visible = t.btn == btn
+				t.paint()
 			end
-			scroll.Visible = true
-			btn.BackgroundTransparency = 0
-			btn.TextColor3 = THEME.text
 		end
 
 		btn.MouseButton1Click:Connect(select)
 		local tabEntry = { btn = btn, scroll = scroll, title = tostring(props.Title or ("Tab " .. order)), select = select }
+		function tabEntry.paint()
+			local on = tabEntry.scroll.Visible
+			local color = on and THEME.text or THEME.muted
+			btn.BackgroundTransparency = on and 0 or 1
+			btn.TextColor3 = color
+			if tintIcon then icon.ImageColor3 = color end
+		end
+		onTheme(btn, tabEntry.paint)
 		table.insert(tabs, tabEntry)
 		if #tabs == 1 then
 			select()
@@ -1551,7 +1608,7 @@ function MainUI.new(options)
 			}, holder)
 			bind(vBox, "BackgroundColor3", "btn")
 			bind(vBox, "TextColor3", "text")
-			round(vBox, 5, THEME.stroke)
+			bind(round(vBox, 5, THEME.stroke), "Color", "stroke")
 
 			local bar = make("Frame", {
 				AnchorPoint = Vector2.new(0, 1),
@@ -1580,7 +1637,7 @@ function MainUI.new(options)
 				BorderSizePixel = 0,
 				ZIndex = 3,
 			}, bar)
-			round(knob, 7, THEME.accent)
+			bind(round(knob, 7, THEME.accent), "Color", "accent")
 
 			local draggingS = false
 			local dragStartValue
@@ -1773,7 +1830,7 @@ function MainUI.new(options)
 			}, row)
 			bind(keyBtn, "BackgroundColor3", "btn")
 			bind(keyBtn, "TextColor3", "text")
-			round(keyBtn, 6, THEME.stroke)
+			bind(round(keyBtn, 6, THEME.stroke), "Color", "stroke")
 
 			keyBtn.MouseButton1Click:Connect(function()
 				listening = true
@@ -1867,7 +1924,7 @@ function MainUI.new(options)
 				Text = "",
 				AutoButtonColor = false,
 			}, row)
-			round(swatch, 6, THEME.stroke)
+			bind(round(swatch, 6, THEME.stroke), "Color", "stroke")
 
 			-- Floating standard HSV ColorPicker popup (2D SV box + Hue rainbow + Hex + circle swatches)
 			local cpOpen = false
@@ -1961,7 +2018,7 @@ function MainUI.new(options)
 			}, cpPop)
 			bind(hexLbl, "BackgroundColor3", "btn")
 			bind(hexLbl, "TextColor3", "text")
-			round(hexLbl, 6, THEME.stroke)
+			bind(round(hexLbl, 6, THEME.stroke), "Color", "stroke")
 
 			local function applyColor(c)
 				color = c
@@ -2200,7 +2257,7 @@ function MainUI.new(options)
 				LayoutOrder = nextOrder(),
 			}, scroll)
 			bind(card, "BackgroundColor3", "card")
-			round(card, 8, THEME.stroke)
+			bind(round(card, 8, THEME.stroke), "Color", "stroke")
 
 			local tLbl = make("TextLabel", {
 				Size = UDim2.new(1, -66, 0, 18),
@@ -2268,7 +2325,7 @@ function MainUI.new(options)
 				LayoutOrder = nextOrder(),
 			}, scroll)
 			bind(card, "BackgroundColor3", "card")
-			round(card, 8, THEME.stroke)
+			bind(round(card, 8, THEME.stroke), "Color", "stroke")
 
 			local tLbl = make("TextLabel", {
 				Size = UDim2.new(1, -24, 0, 16),
@@ -2313,7 +2370,7 @@ function MainUI.new(options)
 				LayoutOrder = nextOrder(),
 			}, scroll)
 			bind(card, "BackgroundColor3", "card")
-			round(card, 8, THEME.stroke)
+			bind(round(card, 8, THEME.stroke), "Color", "stroke")
 
 			local tLbl
 			if p.Title then
@@ -2348,6 +2405,10 @@ function MainUI.new(options)
 			return obj
 		end
 
+		local subBar = nil
+		local subBarScroll = nil
+		local subTabs = {}
+
 		function tab:Search(p)
 			p = type(p) == "table" and p or { Placeholder = p }
 			local box = make("TextBox", {
@@ -2365,31 +2426,47 @@ function MainUI.new(options)
 			}, scroll)
 			bind(box, "BackgroundColor3", "btn")
 			bind(box, "TextColor3", "text")
-			round(box, 7, THEME.stroke)
+			bind(box, "PlaceholderColor3", "muted")
+			bind(round(box, 7, THEME.stroke), "Color", "stroke")
 			make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, box)
+
+			local host = scroll -- SubTab swaps `scroll` while it builds
+			local hidden = {} -- only what this search hid itself
+
+			local function matches(inst, q)
+				return (inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox"))
+					and inst.Text:lower():find(q, 1, true) ~= nil
+			end
+			local function filter(container, skip, q)
+				for _, child in ipairs(container:GetChildren()) do
+					if child:IsA("GuiObject") and not skip[child] and (child.Visible or hidden[child]) then
+						local hit = q == "" or matches(child, q)
+						if not hit then
+							for _, desc in ipairs(child:GetDescendants()) do
+								if matches(desc, q) then
+									hit = true
+									break
+								end
+							end
+						end
+						child.Visible = hit
+						hidden[child] = not hit or nil
+					end
+				end
+			end
 
 			box:GetPropertyChangedSignal("Text"):Connect(function()
 				local q = box.Text:lower()
-				for _, child in ipairs(scroll:GetChildren()) do
-					if child:IsA("GuiObject") and child ~= box then
-						if q == "" then
-							child.Visible = true
-						else
-							local hit = false
-							if (child:IsA("TextLabel") or child:IsA("TextButton") or child:IsA("TextBox")) and child.Text:lower():find(q, 1, true) then
-								hit = true
-							else
-								for _, desc in ipairs(child:GetDescendants()) do
-									if (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Text:lower():find(q, 1, true) then
-										hit = true
-										break
-									end
-								end
-							end
-							child.Visible = hit
-						end
+				local skip = { [box] = true }
+				if host == scroll then
+					-- SubTab frames are shown/hidden by their own buttons: filter inside them
+					if subBar then skip[subBar] = true end
+					for _, st in ipairs(subTabs) do
+						skip[st.frame] = true
+						filter(st.frame, skip, q)
 					end
 				end
+				filter(host, skip, q)
 			end)
 
 			local obj = { Frame = box }
@@ -2398,9 +2475,6 @@ function MainUI.new(options)
 			return obj
 		end
 
-		local subBar = nil
-		local subBarScroll = nil
-		local subTabs = {}
 		local function ensureSubBar()
 			if subBar then return end
 			subBar = make("Frame", {
@@ -2508,7 +2582,7 @@ function MainUI.new(options)
 				selectSub()
 			end
 
-			local sub = { Frame = sFrame, Button = sBtn, Select = selectSub }
+			local sub = { Frame = sFrame, Select = selectSub }
 			local origMethods = {}
 			setmetatable(sub, {
 				__index = function(_, key)

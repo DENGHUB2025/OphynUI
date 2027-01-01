@@ -106,7 +106,8 @@ return function(window, ctx, sopts)
 		end
 	end
 
-	local whiteOn, blackOn = false, false
+	local whiteOn = ctx.cfg:Get("__whiteScreen", false) == true
+	local blackOn = ctx.cfg:Get("__blackScreen", false) == true
 	tab:Toggle({
 		Title = "White Screen (3D Off)",
 		Flag = "__whiteScreen",
@@ -133,6 +134,13 @@ return function(window, ctx, sopts)
 			end
 		end,
 	})
+
+	-- Toggles restore their saved state without firing Callback
+	if blackOn then
+		setBlackScreen(true)
+	elseif whiteOn then
+		pcall(function() RunService:Set3dRenderingEnabled(false) end)
+	end
 
 	window:OnUnload(function()
 		afkEnabled = false
