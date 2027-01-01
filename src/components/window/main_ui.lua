@@ -145,6 +145,15 @@ function MainUI.new(options)
 		table.insert(connections, conn)
 		return conn
 	end
+	-- Same, but released as soon as the element goes (Destroy / Clear), not only on Unload
+	local function trackFor(inst, conn)
+		track(conn)
+		inst.Destroying:Connect(function()
+			conn:Disconnect()
+			local i = table.find(connections, conn)
+			if i then table.remove(connections, i) end
+		end)
+	end
 
 	local gui = make("ScreenGui", {
 		Name = options.Name or "OphynMainUI",
@@ -1004,6 +1013,15 @@ function MainUI.new(options)
 
 		local tab = {}
 
+		-- Popups live outside `main`, so hiding the window, tab, SubTab or element must close them
+		local function closeWhenHidden(holder, popup, close)
+			for _, inst in ipairs({ main, tabEntry.scroll, scroll, holder }) do
+				trackFor(holder, inst:GetPropertyChangedSignal("Visible"):Connect(function()
+					if popup.Visible and not inst.Visible then close() end
+				end))
+			end
+		end
+
 		function tab:Label(p)
 			p = type(p) == "table" and p or { Text = p }
 			local lbl = make("TextLabel", {
@@ -1505,13 +1523,9 @@ function MainUI.new(options)
 				end
 			end)
 
-			track(scroll:GetPropertyChangedSignal("Visible"):Connect(function()
-				if open and not scroll.Visible then
-					closePopup()
-				end
-			end))
+			closeWhenHidden(holder, popup, closePopup)
 
-			track(UserInputService.InputBegan:Connect(function(input)
+			trackFor(holder, UserInputService.InputBegan:Connect(function(input)
 				if not open then return end
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					local pos = input.Position
@@ -1554,9 +1568,7 @@ function MainUI.new(options)
 				return self
 			end
 			function obj:SetVisible(v)
-				local vis = v == true
-				holder.Visible = vis
-				if not vis then popup.Visible = false end
+				holder.Visible = v == true
 				return self
 			end
 			function obj:Destroy()
@@ -1669,12 +1681,12 @@ function MainUI.new(options)
 					fromX(input.Position.X, false)
 				end
 			end)
-			track(UserInputService.InputChanged:Connect(function(input)
+			trackFor(holder, UserInputService.InputChanged:Connect(function(input)
 				if draggingS and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					fromX(input.Position.X, false)
 				end
 			end))
-			track(UserInputService.InputEnded:Connect(function(input)
+			trackFor(holder, UserInputService.InputEnded:Connect(function(input)
 				if draggingS and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 					draggingS = false
 					if val ~= dragStartValue then applyV(val, true, true) end
@@ -1837,7 +1849,7 @@ function MainUI.new(options)
 				keyBtn.Text = "Press key..."
 			end)
 
-			track(UserInputService.InputBegan:Connect(function(input, gp)
+			trackFor(row, UserInputService.InputBegan:Connect(function(input, gp)
 				if listening and not gp and input.UserInputType == Enum.UserInputType.Keyboard then
 					listening = false
 					currentKey = input.KeyCode
@@ -2072,12 +2084,12 @@ function MainUI.new(options)
 					updHue(input.Position)
 				end
 			end)
-			track(UserInputService.InputChanged:Connect(function(input)
+			trackFor(row, UserInputService.InputChanged:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 					if dragSV then updSV(input.Position) elseif dragHue then updHue(input.Position) end
 				end
 			end))
-			track(UserInputService.InputEnded:Connect(function(input)
+			trackFor(row, UserInputService.InputEnded:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					dragSV, dragHue = false, false
 				end
@@ -2120,7 +2132,7 @@ function MainUI.new(options)
 				cpPop.Visible = cpOpen
 			end)
 
-			track(UserInputService.InputBegan:Connect(function(input)
+			trackFor(row, UserInputService.InputBegan:Connect(function(input)
 				if not cpOpen then return end
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					local pos = input.Position
@@ -2135,15 +2147,17 @@ function MainUI.new(options)
 				end
 			end))
 
+			closeWhenHidden(row, cpPop, function()
+				cpOpen = false
+				cpPop.Visible = false
+			end)
 			row.Destroying:Connect(function() cpPop:Destroy() end)
 
 			local obj = { Frame = row, Popup = cpPop }
 			function obj:Get() return color end
 			function obj:Set(c) if typeof(c) == "Color3" then applyColor(c) end return self end
 			function obj:SetVisible(v)
-				local vis = v == true
-				row.Visible = vis
-				if not vis then cpPop.Visible = false end
+				row.Visible = v == true
 				return self
 			end
 			function obj:Destroy() cpPop:Destroy() row:Destroy() end

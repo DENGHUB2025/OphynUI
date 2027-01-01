@@ -126,7 +126,7 @@ KeySystem.new({
         })
         tab:Slider({ Title = "WalkSpeed", Flag = "speed", Min = 16, Max = 100, Default = 16, Callback = function(v) print(v) end })
         tab:Textbox({ Title = "Note", Flag = "note", Placeholder = "Type...", Callback = function(text) print(text) end })
-        tab:Keybind({ Title = "Action Key", Flag = "action_key", Default = Enum.KeyCode.E, Callback = function() print("Pressed!") end })
+        tab:Keybind({ Title = "Action Key", Flag = "action_key", Default = Enum.KeyCode.E, Callback = function(key) print("Rebound to", key.Name) end })
         tab:ColorPicker({ Title = "ESP Color", Flag = "esp_color", Default = Color3.fromRGB(16, 185, 129), Callback = function(c) print(c) end })
 
         local grp = tab:Group("Advanced", false)
@@ -168,7 +168,7 @@ KeySystem.new({
 | `tab:Dropdown(p)` | `Get()`, `Set(v)`, `SetValues(opts)`, `SetVisible(v)`, `Destroy()` |
 | `tab:Slider(p)` | `Get()`, `Set(v)`, `SetVisible(v)`, `Destroy()` |
 | `tab:Textbox(p)` | `Get()`, `Set(s)`, `SetVisible(v)`, `Destroy()` |
-| `tab:Keybind(p)` | `Get()`, `Set(kc)`, `SetVisible(v)`, `Destroy()` |
+| `tab:Keybind(p)` | `Get()`, `Set(kc)`, `SetVisible(v)`, `Destroy()`. `Callback(key)` fires when the key is **changed**, not when it is pressed: compare `input.KeyCode` with `Get()` in your own `InputBegan` |
 | `tab:ColorPicker(p)` | `Get()`, `Set(c)`, `SetVisible(v)`, `Destroy()` |
 | `tab:Group(title, defaultOpen)` | `Add(item)`, `SetOpen(v)`, `SetVisible(v)`, `Destroy()` |
 | `tab:SubTab(props)` | Horizontal sub-tab inside a tab (`{ Title }`); supports all tab components + `Select()`, `Clear()` |

@@ -344,7 +344,7 @@ KeySystem.new({
         })
         tab:Slider({ Title = "WalkSpeed", Flag = "speed", Min = 16, Max = 100, Default = 16, Callback = print })
         tab:Textbox({ Title = "Note", Flag = "note", Placeholder = "Type...", Callback = print })
-        tab:Keybind({ Title = "Action Key", Flag = "action_key", Default = Enum.KeyCode.E, Callback = function() print("Pressed!") end })
+        tab:Keybind({ Title = "Action Key", Flag = "action_key", Default = Enum.KeyCode.E, Callback = function(key) print("Rebound to", key.Name) end })
         tab:ColorPicker({ Title = "ESP Color", Flag = "esp_color", Default = Color3.fromRGB(16, 185, 129), Callback = print })
 
         local grp = tab:Group("Advanced", false)
@@ -390,7 +390,7 @@ KeySystem.new({
           <tr><td><code>tab:Dropdown(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetValues</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
           <tr><td><code>tab:Slider(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
           <tr><td><code>tab:Textbox(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
-          <tr><td><code>tab:Keybind(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
+          <tr><td><code>tab:Keybind(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code> — <code>Callback(key)</code> ทำงานตอน<b>เปลี่ยนปุ่ม</b> ไม่ใช่ตอนกดใช้ ให้เทียบ <code>input.KeyCode</code> กับ <code>Get()</code> ใน <code>InputBegan</code> เอง</td></tr>
           <tr><td><code>tab:ColorPicker(p)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Get</code>, <code>Set</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
           <tr><td><code>tab:Group(title, defaultOpen)</code></td><td><span class="badge badge-old">เดิม + SetVisible</span></td><td><code>Add</code>, <code>SetOpen</code>, <code>SetVisible</code>, <code>Destroy</code></td></tr>
           <tr><td><code>tab:SubTab(props)</code></td><td><span class="badge badge-new">ใหม่</span></td><td>แท็บย่อยแนวนอนในแท็บ (<code>{ Title }</code>) ใช้คอมโพเนนต์เดียวกับ <code>tab</code> ได้ทั้งหมด + <code>Select()</code>, <code>Clear()</code></td></tr>
